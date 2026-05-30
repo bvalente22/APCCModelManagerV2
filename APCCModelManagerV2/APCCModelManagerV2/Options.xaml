@@ -1,0 +1,624 @@
+<ResourceDictionary
+    x:Class="APCCModelManagerV2.Options"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:APCCModelManagerV2"
+    xmlns:ninactrl="clr-namespace:NINA.CustomControlLibrary;assembly=NINA.CustomControlLibrary">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/NINA.CustomControlLibrary;component/Themes/Generic.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <DataTemplate x:Key="AP Model Manager_Options">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Orientation="Vertical" Margin="10">
+
+            <!-- Information -->
+            <GroupBox Header="Information" Margin="0,0,0,15">
+                <StackPanel Orientation="Vertical" Margin="10">
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,10">
+                        <Run Text="Author: " FontWeight="Bold"/>
+                        <Run Text="Brian Valente"/>
+                    </TextBlock>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,10">
+                        <Run Text="Version: " FontWeight="Bold"/>
+                        <Run Text="2.0.0.24"/>
+                    </TextBlock>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,0">
+                        <Run Text="Homepage: " FontWeight="Bold"/>
+                        <Hyperlink NavigateUri="https://github.com/bvalente22/APCCModelManagerV2" 
+                                   RequestNavigate="Hyperlink_RequestNavigate">
+                            https://github.com/bvalente22/APCCModelManagerV2
+                        </Hyperlink>
+                    </TextBlock>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- Description -->
+            <GroupBox Header="Description" Margin="0,0,0,15">
+                <StackPanel Orientation="Vertical" Margin="10">
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
+                        <Run Text="This plugin manages Astro-Physics pointing models through APCC."/>
+                    </TextBlock>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
+                        <Run Text="Requirements:"/>
+                        <LineBreak/>
+                        <Run Text="• Astro-Physics mount with APCC software"/>
+                        <LineBreak/>
+                        <Run Text="• ASCOM Astro-Physics V2 driver"/>
+                        <LineBreak/>
+                        <Run Text="• Mount connected in NINA"/>
+                    </TextBlock>
+                    <TextBlock TextWrapping="Wrap" Foreground="Gray" FontSize="11">
+                        <Run Text="Use the 'AP Load Model' instruction in the Advanced Sequencer to load pointing models during your imaging sequence."/>
+                    </TextBlock>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- Options Section Header -->
+            <TextBlock Text="Options" 
+                       FontSize="16" 
+                       FontWeight="Bold" 
+                       Margin="0,5,0,15"/>
+
+            <!-- Model Base Path -->
+            <GroupBox Header="Model Storage Location" Margin="0,0,0,15">
+                <StackPanel Orientation="Vertical" Margin="10">
+                    <TextBlock Text="Base folder where .pnt model files are stored:" 
+                               Margin="0,0,0,5"/>
+                    
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <TextBox Grid.Column="0"
+                                 Text="{Binding ModelBasePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 VerticalAlignment="Center"
+                                 Margin="0,0,5,0"
+                                 ToolTip="The folder path where APCC stores pointing model (.pnt) files. The plugin scans this folder to build the model database."/>
+                        
+                        <Button Grid.Column="1"
+                                Content="Browse..."
+                                Click="BrowseModelFolder_Click"
+                                Padding="10,5"
+                                MinWidth="80"
+                                ToolTip="Browse for the folder containing your pointing model files."/>
+                    </Grid>
+                    
+                    <TextBlock Text="Default: C:\ProgramData\Astro-Physics\APCC\Models\" 
+                               FontSize="11" 
+                               Foreground="Gray" 
+                               Margin="0,5,0,0"/>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- Model Database -->
+            <GroupBox Header="Model Database" Margin="0,0,0,15" Loaded="DatabaseSection_Loaded">
+                <StackPanel Orientation="Vertical" Margin="10">
+                    <TextBlock Text="The model database is built by scanning all .pnt files in the base folder." 
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,10"/>
+                    
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Scan Folder Automatically:" 
+                                   VerticalAlignment="Center" 
+                                   Margin="0,0,10,0"
+                                   ToolTip="When enabled, the model database is automatically scanned when NINA starts."/>
+                        <CheckBox IsChecked="{Binding AutoScanOnStartup, Mode=TwoWay}"
+                                  VerticalAlignment="Center"
+                                  ToolTip="When enabled, the model database is automatically scanned when NINA starts."/>
+                    </StackPanel>
+                    
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                        <TextBlock Text="Prefer Filename Date:" 
+                                   VerticalAlignment="Center" 
+                                   Margin="0,0,10,0"
+                                   ToolTip="When enabled, tries to parse the model creation date from the filename (e.g., ApPointData-2024-07-22-213624.pnt) before falling back to file system metadata."/>
+                        <CheckBox IsChecked="{Binding TryFilenameForAging, Mode=TwoWay}"
+                                  VerticalAlignment="Center"
+                                  ToolTip="When enabled, tries to parse the model creation date from the filename (e.g., ApPointData-2024-07-22-213624.pnt) before falling back to file system metadata."/>
+                    </StackPanel>
+                    <TextBlock Text="If enabled, extracts date from filenames like 'ApPointData-YYYY-MM-DD-HHMMSS.pnt'. Falls back to file creation date if parsing fails." 
+                               FontSize="10" 
+                               Foreground="Gray" 
+                               TextWrapping="Wrap"
+                               Margin="20,0,0,10"/>
+                    
+                    <!-- Current Database Status -->
+                    <Border BorderBrush="#555555" BorderThickness="1" Padding="10" Margin="0,0,0,10" CornerRadius="3">
+                        <StackPanel Orientation="Vertical">
+                            <TextBlock Text="Current Database Status" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <TextBlock x:Name="DatabaseStatusText"
+                                       Text="Initializing..."
+                                       FontSize="12"
+                                       Foreground="LightGreen"
+                                       TextWrapping="Wrap"/>
+                            <TextBlock x:Name="DatabaseScanTimeText"
+                                       Text=""
+                                       FontSize="11"
+                                       Foreground="Gray"
+                                       Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    
+                    <!-- Auto-Scanner Status -->
+                    <Border BorderBrush="#444444" BorderThickness="1" Padding="10" Margin="0,0,0,10" CornerRadius="3">
+                        <StackPanel Orientation="Vertical">
+                            <TextBlock Text="Folder Monitor" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Status: " FontSize="11"/>
+                                <TextBlock x:Name="AutoScanStatusText"
+                                           Text="Monitoring folder for changes..."
+                                           FontSize="11"
+                                           Foreground="LightBlue"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                <TextBlock Text="Next check: " FontSize="11" Foreground="Gray"/>
+                                <TextBlock x:Name="CountdownText"
+                                           Text="--"
+                                           FontSize="11"
+                                           Foreground="Gray"/>
+                            </StackPanel>
+                            <TextBlock x:Name="LastCheckText"
+                                       Text=""
+                                       FontSize="10"
+                                       Foreground="Gray"
+                                       FontStyle="Italic"
+                                       Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    
+                    <Button Content="Refresh Now"
+                            Click="RefreshDatabase_Click"
+                            Padding="10,5"
+                            HorizontalAlignment="Left"
+                            MinWidth="120"
+                            ToolTip="Manually refresh the model database by rescanning all .pnt files in the base folder."/>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- Default All-Sky Model -->
+            <GroupBox Header="Default All-Sky Model" Margin="0,0,0,15">
+                <StackPanel Orientation="Vertical" Margin="10">
+                    <TextBlock Text="Fallback model used when no suitable model is found for the target declination:" 
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,10"/>
+                    
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <TextBox Grid.Column="0"
+                                 Text="{Binding DefaultAllSkyModel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 VerticalAlignment="Center"
+                                 IsReadOnly="True"
+                                 Margin="0,0,5,0"
+                                 ToolTip="The path to your default all-sky pointing model. This model is used as a fallback when no better match is found."/>
+                        
+                        <Button Grid.Column="1"
+                                Content="Browse..."
+                                Click="BrowseDefaultAllSkyModel_Click"
+                                Padding="10,5"
+                                MinWidth="80"
+                                ToolTip="Browse for your default all-sky pointing model file."/>
+                    </Grid>
+                    
+                    <TextBlock Text="This model will be loaded when automatic selection fails to find a matching model." 
+                               FontSize="11" 
+                               Foreground="Gray" 
+                               TextWrapping="Wrap"
+                               Margin="0,5,0,0"/>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- Debug Mode -->
+            <GroupBox Header="Debug Mode" Margin="0,0,0,15">
+                <StackPanel Orientation="Vertical" Margin="10">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                        <TextBlock Text="Debug Mode NOT FOR AUTOMATION:" 
+                                   VerticalAlignment="Center" 
+                                   Margin="0,0,10,0"
+                                   Foreground="Orange"
+                                   FontWeight="SemiBold"
+                                   ToolTip="Enable verbose logging to help diagnose issues. Check the NINA log file for detailed output."/>
+                        <CheckBox IsChecked="{Binding DebugMode, Mode=TwoWay}"
+                                  VerticalAlignment="Center"
+                                  ToolTip="Enable verbose logging to help diagnose issues. Check the NINA log file for detailed output."/>
+                    </StackPanel>
+                    <TextBlock Text="When enabled, additional diagnostic information is written to the NINA log file." 
+                               FontSize="11" 
+                               Foreground="Gray" 
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- Model Matching Criteria -->
+            <GroupBox Header="Model Matching Criteria" Margin="0,0,0,15">
+                <StackPanel Orientation="Vertical" Margin="10">
+                    <TextBlock Text="These settings control which models are considered valid for automatic selection:" 
+                               Margin="0,0,0,15"
+                               TextWrapping="Wrap"/>
+                    
+                    <!-- Basic Criteria Section -->
+                    <TextBlock Text="Basic Criteria (always applied)" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
+                                ToolTip="Models older than this many days will be excluded from automatic selection.">
+                        <TextBlock Text="Model Expiration Days:" 
+                                   VerticalAlignment="Center" 
+                                   MinWidth="180"/>
+                        <ninactrl:IntStepperControl
+                            MinValue="1"
+                            MaxValue="3650"
+                            StepSize="1"
+                            Value="{Binding ModelExpirationDays, Mode=TwoWay}"
+                            MinWidth="80"/>
+                    </StackPanel>
+                    
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
+                                ToolTip="How close (in degrees) the target declination must be to a model's declination coverage to be considered a match.">
+                        <TextBlock Text="Target Dec Tolerance (°):" 
+                                   VerticalAlignment="Center" 
+                                   MinWidth="180"/>
+                        <TextBox Text="{Binding TargetDecTolerance, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 MinWidth="80"
+                                 VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
+                                ToolTip="Minimum number of declination lines that must match for a model to be considered valid.">
+                        <TextBlock Text="Min Matching Dec Lines:" 
+                                   VerticalAlignment="Center" 
+                                   MinWidth="180"/>
+                        <ninactrl:IntStepperControl
+                            MinValue="1"
+                            MaxValue="100"
+                            StepSize="1"
+                            Value="{Binding MinMatchingLines, Mode=TwoWay}"
+                            MinWidth="80"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,15"
+                                ToolTip="Minimum number of points a model must have to be considered valid. Models with fewer points are excluded.">
+                        <TextBlock Text="Min Point Count:" 
+                                   VerticalAlignment="Center" 
+                                   MinWidth="180"/>
+                        <ninactrl:IntStepperControl
+                            MinValue="1"
+                            MaxValue="1200"
+                            StepSize="10"
+                            Value="{Binding MinPointCount, Mode=TwoWay}"
+                            MinWidth="80"/>
+                    </StackPanel>
+
+                    <!-- Extended Criteria Section -->
+                    <Border BorderBrush="#444444" BorderThickness="1" Padding="10" CornerRadius="3">
+                        <StackPanel Orientation="Vertical">
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0"
+                                           Text="Extended Criteria (optional - enable individually)" 
+                                           FontWeight="SemiBold" 
+                                           VerticalAlignment="Center"/>
+                                <Button Grid.Column="1"
+                                        Content="Refresh Lists"
+                                        Click="RefreshExtendedCriteria_Click"
+                                        Padding="8,3"
+                                        FontSize="11"
+                                        ToolTip="Rescan model files to update the dropdown lists with available values."/>
+                            </Grid>
+                            <TextBlock Text="Enable criteria to filter models by metadata. Select values from parsed pnt files or enter custom values." 
+                                       FontSize="11"
+                                       Foreground="Gray"
+                                       TextWrapping="Wrap"
+                                       Margin="0,0,0,15"/>
+                            
+                            <!-- APPM Version -->
+                            <Grid Margin="0,0,0,10"
+                                  ToolTip="Only select models created with this APPM version. Check the box to enable this filter.">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" 
+                                          IsChecked="{Binding CheckAppmVersion, Mode=TwoWay}"
+                                          VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" 
+                                           Text="APPM Version:" 
+                                           VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="2"
+                                          x:Name="AppmVersionCombo"
+                                          MinWidth="110"
+                                          Margin="0,0,5,0"
+                                          SelectionChanged="AppmVersionCombo_SelectionChanged"
+                                          ToolTip="Select a value from existing models to copy it to the text field."/>
+                                <TextBox Grid.Column="3" 
+                                         Text="{Binding RequiredAppmVersion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalAlignment="Center"
+                                         ToolTip="The required APPM version string to match."/>
+                            </Grid>
+                            
+                            <!-- Mount Type -->
+                            <Grid Margin="0,0,0,10"
+                                  ToolTip="Only select models created for this mount type. Check the box to enable this filter.">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" 
+                                          IsChecked="{Binding CheckMountType, Mode=TwoWay}"
+                                          VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" 
+                                           Text="Mount Type:" 
+                                           VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="2"
+                                          x:Name="MountTypeCombo"
+                                          MinWidth="110"
+                                          Margin="0,0,5,0"
+                                          SelectionChanged="MountTypeCombo_SelectionChanged"
+                                          ToolTip="Select a value from existing models to copy it to the text field."/>
+                                <TextBox Grid.Column="3" 
+                                         Text="{Binding RequiredMountType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalAlignment="Center"
+                                         ToolTip="The required mount type string to match (e.g., Mach2GTO)."/>
+                            </Grid>
+                            
+                            <!-- Mount Firmware -->
+                            <Grid Margin="0,0,0,10"
+                                  ToolTip="Only select models created with this mount firmware version. Check the box to enable this filter.">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" 
+                                          IsChecked="{Binding CheckMountFirmware, Mode=TwoWay}"
+                                          VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" 
+                                           Text="Mount Firmware:" 
+                                           VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="2"
+                                          x:Name="MountFirmwareCombo"
+                                          MinWidth="110"
+                                          Margin="0,0,5,0"
+                                          SelectionChanged="MountFirmwareCombo_SelectionChanged"
+                                          ToolTip="Select a value from existing models to copy it to the text field."/>
+                                <TextBox Grid.Column="3" 
+                                         Text="{Binding RequiredMountFirmware, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalAlignment="Center"
+                                         ToolTip="The required mount firmware version string to match."/>
+                            </Grid>
+                            
+                            <!-- User Name -->
+                            <Grid Margin="0,0,0,10"
+                                  ToolTip="Only select models created by this user. Check the box to enable this filter.">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" 
+                                          IsChecked="{Binding CheckUserName, Mode=TwoWay}"
+                                          VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" 
+                                           Text="User Name:" 
+                                           VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="2"
+                                          x:Name="UserNameCombo"
+                                          MinWidth="110"
+                                          Margin="0,0,5,0"
+                                          SelectionChanged="UserNameCombo_SelectionChanged"
+                                          ToolTip="Select a value from existing models to copy it to the text field."/>
+                                <TextBox Grid.Column="3" 
+                                         Text="{Binding RequiredUserName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalAlignment="Center"
+                                         ToolTip="The required user name string to match."/>
+                            </Grid>
+                            
+                            <!-- Site Location -->
+                            <Grid Margin="0,0,0,10"
+                                  ToolTip="Only select models created at this site/location. Check the box to enable this filter.">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" 
+                                          IsChecked="{Binding CheckSiteLocation, Mode=TwoWay}"
+                                          VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" 
+                                           Text="Site Location:" 
+                                           VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="2"
+                                          x:Name="SiteLocationCombo"
+                                          MinWidth="110"
+                                          Margin="0,0,5,0"
+                                          SelectionChanged="SiteLocationCombo_SelectionChanged"
+                                          ToolTip="Select a value from existing models to copy it to the text field."/>
+                                <TextBox Grid.Column="3" 
+                                         Text="{Binding RequiredSiteLocation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalAlignment="Center"
+                                         ToolTip="The required site location string to match."/>
+                            </Grid>
+                            
+                            <!-- Telescope Description -->
+                            <Grid Margin="0,0,0,10"
+                                  ToolTip="Only select models created for this telescope/optical train. Check the box to enable this filter.">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" 
+                                          IsChecked="{Binding CheckTelescopeDesc, Mode=TwoWay}"
+                                          VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" 
+                                           Text="Telescope Desc:" 
+                                           VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="2"
+                                          x:Name="TelescopeDescCombo"
+                                          MinWidth="110"
+                                          Margin="0,0,5,0"
+                                          SelectionChanged="TelescopeDescCombo_SelectionChanged"
+                                          ToolTip="Select a value from existing models to copy it to the text field."/>
+                                <TextBox Grid.Column="3" 
+                                         Text="{Binding RequiredTelescopeDesc, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalAlignment="Center"
+                                         ToolTip="The required telescope description string to match."/>
+                            </Grid>
+                            
+                            <!-- Site Latitude -->
+                            <Grid Margin="0,0,0,10"
+                                  ToolTip="Only select models created at this latitude (within tolerance). Check the box to enable this filter.">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="70"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" 
+                                          IsChecked="{Binding CheckSiteLatitude, Mode=TwoWay}"
+                                          VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" 
+                                           Text="Site Latitude (°):" 
+                                           VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="2"
+                                          x:Name="SiteLatitudeCombo"
+                                          MinWidth="90"
+                                          Margin="0,0,5,0"
+                                          SelectionChanged="SiteLatitudeCombo_SelectionChanged"
+                                          ToolTip="Select a value from existing models to copy it to the text field."/>
+                                <TextBox Grid.Column="3" 
+                                         Text="{Binding RequiredSiteLatitude, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalAlignment="Center"
+                                         Margin="0,0,5,0"
+                                         ToolTip="The required site latitude in degrees."/>
+                                <TextBox Grid.Column="4"
+                                         Text="{Binding SiteLatitudeTolerance, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalAlignment="Center"
+                                         ToolTip="Allowed deviation from the required latitude (in degrees). Models within this range will match."/>
+                            </Grid>
+                            
+                            <!-- Site Elevation -->
+                            <Grid Margin="0,0,0,5"
+                                  ToolTip="Only select models created at this elevation (within tolerance). Check the box to enable this filter.">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="70"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" 
+                                          IsChecked="{Binding CheckSiteElevation, Mode=TwoWay}"
+                                          VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" 
+                                           Text="Site Elevation:" 
+                                           VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="2"
+                                          x:Name="SiteElevationCombo"
+                                          MinWidth="90"
+                                          Margin="0,0,5,0"
+                                          SelectionChanged="SiteElevationCombo_SelectionChanged"
+                                          ToolTip="Select a value from existing models to copy it to the text field."/>
+                                <TextBox Grid.Column="3" 
+                                         Text="{Binding RequiredSiteElevation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalAlignment="Center"
+                                         Margin="0,0,5,0"
+                                         ToolTip="The required site elevation in meters."/>
+                                <TextBox Grid.Column="4"
+                                         Text="{Binding SiteElevationTolerance, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalAlignment="Center"
+                                         ToolTip="Allowed deviation from the required elevation (in meters). Models within this range will match."/>
+                            </Grid>
+                            
+                            <TextBlock Text="For numeric criteria (Lat/Elev), the last field is tolerance. Select from dropdown to copy value to field." 
+                                       FontSize="10"
+                                       Foreground="Gray"
+                                       FontStyle="Italic"
+                                       TextWrapping="Wrap"
+                                       Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- Test Model Matching -->
+            <GroupBox Header="Test Model Matching" Margin="0,0,0,15">
+                <StackPanel Orientation="Vertical" Margin="10">
+                    <TextBlock Text="Test the FindBestMatch algorithm with a target declination:" 
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,10"/>
+                    
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Test Declination (°):" 
+                                   VerticalAlignment="Center" 
+                                   MinWidth="120"/>
+                        <TextBox x:Name="TestDeclinationTextBox"
+                                 Text="0"
+                                 MinWidth="100"
+                                 VerticalAlignment="Center"
+                                 Margin="0,0,10,0"
+                                 ToolTip="Enter a declination value in degrees (-90 to +90) to test which model would be selected."/>
+                        <Button Content="Test Match"
+                                Click="TestMatch_Click"
+                                Padding="10,5"
+                                MinWidth="100"
+                                ToolTip="Run the model matching algorithm with the specified declination and display the results."/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Verbose Output:" 
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0"/>
+                        <CheckBox x:Name="VerboseCheckBox"
+                                  Content="Show full debug details"
+                                  IsChecked="False"
+                                  VerticalAlignment="Center"
+                                  ToolTip="When enabled, shows detailed information about why each model was accepted or rejected."/>
+                    </StackPanel>
+
+                    <TextBlock Text="Results:" 
+                               FontWeight="Bold"
+                               Margin="0,5,0,5"/>
+                    
+                    <Border BorderBrush="Gray" 
+                            BorderThickness="1" 
+                            Padding="10"
+                            Background="#1A1A1A"
+                            MinHeight="200"
+                            MaxHeight="400"
+                            ToolTip="Model matching results will appear here after clicking 'Test Match'.">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <TextBlock x:Name="TestResultsText"
+                                       Text="Click 'Test Match' to run the algorithm..."
+                                       TextWrapping="Wrap"
+                                       FontFamily="Consolas"
+                                       FontSize="11"
+                                       Foreground="#00FF00"/>
+                        </ScrollViewer>
+                    </Border>
+                </StackPanel>
+            </GroupBox>
+
+        </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+</ResourceDictionary>

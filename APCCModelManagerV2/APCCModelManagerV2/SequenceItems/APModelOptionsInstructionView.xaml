@@ -1,0 +1,106 @@
+<ResourceDictionary
+    x:Class="APCCModelManagerV2.SequenceItems.APModelOptionsInstructionView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:APCCModelManagerV2.SequenceItems"
+    xmlns:ninactrl="clr-namespace:NINA.CustomControlLibrary;assembly=NINA.CustomControlLibrary"
+    xmlns:sequencer="clr-namespace:NINA.View.Sequencer;assembly=NINA.Sequencer"
+    xmlns:mini="clr-namespace:NINA.View.Sequencer.MiniSequencer;assembly=NINA.Sequencer">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/NINA.CustomControlLibrary;component/Themes/Generic.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <DataTemplate DataType="{x:Type local:APModelOptionsInstruction}">
+        <sequencer:SequenceBlockView>
+            <sequencer:SequenceBlockView.SequenceItemContent>
+                <Grid Margin="5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Header -->
+                    <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
+                               Text="Configure Model Options"
+                               FontWeight="Bold"
+                               Margin="0,0,0,10"
+                               ToolTip="Configure APCC pointing model correction options. These settings control how the mount uses the pointing model."/>
+
+                    <!-- Pointing Correction -->
+                    <TextBlock Grid.Row="1" Grid.Column="0"
+                               Text="Pointing Correction:"
+                               VerticalAlignment="Center"
+                               Margin="0,5,10,5"
+                               ToolTip="Controls whether the pointing model is used to correct slew positions. When enabled, the mount applies pointing corrections based on the loaded model."/>
+                    <ComboBox Grid.Row="1" Grid.Column="1"
+                              SelectedValue="{Binding PointingCorrectionOption, Mode=TwoWay}"
+                              SelectedValuePath="Tag"
+                              MinWidth="150"
+                              HorizontalAlignment="Left"
+                              Margin="0,5"
+                              ToolTip="Select Enable to turn on pointing correction, Disable to turn it off, or No Change to leave the current setting unchanged.">
+                        <ComboBoxItem Content="No Change" Tag="{x:Static local:ModelOption.NoChange}" ToolTip="Leave the current pointing correction setting unchanged."/>
+                        <ComboBoxItem Content="Enable" Tag="{x:Static local:ModelOption.Enable}" ToolTip="Enable pointing correction - the mount will use the pointing model to improve slew accuracy."/>
+                        <ComboBoxItem Content="Disable" Tag="{x:Static local:ModelOption.Disable}" ToolTip="Disable pointing correction - the mount will not apply pointing model corrections."/>
+                    </ComboBox>
+
+                    <!-- Tracking Rate Correction -->
+                    <TextBlock Grid.Row="2" Grid.Column="0"
+                               Text="Tracking Rate Correction:"
+                               VerticalAlignment="Center"
+                               Margin="0,5,10,5"
+                               ToolTip="Controls whether the pointing model is used to adjust tracking rates. When enabled, the mount varies tracking speed based on local model corrections."/>
+                    <ComboBox Grid.Row="2" Grid.Column="1"
+                              SelectedValue="{Binding TrackingRateCorrectionOption, Mode=TwoWay}"
+                              SelectedValuePath="Tag"
+                              MinWidth="150"
+                              HorizontalAlignment="Left"
+                              Margin="0,5"
+                              ToolTip="Select Enable to turn on tracking rate correction, Disable to turn it off, or No Change to leave the current setting unchanged.">
+                        <ComboBoxItem Content="No Change" Tag="{x:Static local:ModelOption.NoChange}" ToolTip="Leave the current tracking rate correction setting unchanged."/>
+                        <ComboBoxItem Content="Enable" Tag="{x:Static local:ModelOption.Enable}" ToolTip="Enable tracking rate correction - the mount will adjust tracking speed based on the pointing model."/>
+                        <ComboBoxItem Content="Disable" Tag="{x:Static local:ModelOption.Disable}" ToolTip="Disable tracking rate correction - the mount will use standard sidereal rate without model-based adjustments."/>
+                    </ComboBox>
+
+                    <!-- Dec Arc Tracking -->
+                    <TextBlock Grid.Row="3" Grid.Column="0"
+                               Text="Dec Arc Tracking:"
+                               VerticalAlignment="Center"
+                               Margin="0,5,10,5"
+                               ToolTip="Controls Dec Arc tracking for improved tracking accuracy. This feature may require an APCC Pro license."/>
+                    <ComboBox Grid.Row="3" Grid.Column="1"
+                              SelectedValue="{Binding DecArcTrackingOption, Mode=TwoWay}"
+                              SelectedValuePath="Tag"
+                              MinWidth="150"
+                              HorizontalAlignment="Left"
+                              Margin="0,5"
+                              ToolTip="Select Enable to turn on Dec Arc tracking, Disable to turn it off, or No Change to leave the current setting unchanged.">
+                        <ComboBoxItem Content="No Change" Tag="{x:Static local:ModelOption.NoChange}" ToolTip="Leave the current Dec Arc tracking setting unchanged."/>
+                        <ComboBoxItem Content="Enable" Tag="{x:Static local:ModelOption.Enable}" ToolTip="Enable Dec Arc tracking - may require APCC Pro license."/>
+                        <ComboBoxItem Content="Disable" Tag="{x:Static local:ModelOption.Disable}" ToolTip="Disable Dec Arc tracking."/>
+                    </ComboBox>
+
+                    <!-- Set Now Button -->
+                    <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2"
+                                Orientation="Horizontal"
+                                Margin="0,10,0,5">
+                        <Button Content="Set Now"
+                                Click="SetNow_Click"
+                                Padding="10,2"
+                                MinWidth="80"
+                                ToolTip="Apply the selected options to the mount immediately without running the sequence. Shows current option status after applying."/>
+                    </StackPanel>
+                </Grid>
+            </sequencer:SequenceBlockView.SequenceItemContent>
+        </sequencer:SequenceBlockView>
+    </DataTemplate>
+
+</ResourceDictionary>

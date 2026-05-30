@@ -1,0 +1,4 @@
+2.0.0.0.22 - initial public release
+2.0.0.0.24 - 12/31 
+- removed alerts regarding mount not appearing to be an AP mount. Failures due to a non-AP mount will be logged to nina error logs
+- added "Set Now" option in AP Set Model Options to test settings with a connected mount

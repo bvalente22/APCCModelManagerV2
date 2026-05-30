@@ -1,0 +1,61 @@
+<ResourceDictionary
+    x:Class="APCCModelManagerV2.SequenceItems.APGetCurrentModelInstructionView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:APCCModelManagerV2.SequenceItems"
+    xmlns:sequencer="clr-namespace:NINA.View.Sequencer;assembly=NINA.Sequencer"
+    xmlns:mini="clr-namespace:NINA.View.Sequencer.MiniSequencer;assembly=NINA.Sequencer"
+    xmlns:ninactrl="clr-namespace:NINA.CustomControlLibrary;assembly=NINA.CustomControlLibrary">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/NINA.CustomControlLibrary;component/Themes/Generic.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <DataTemplate DataType="{x:Type local:APGetCurrentModelInstruction}">
+        <sequencer:SequenceBlockView>
+            <sequencer:SequenceBlockView.SequenceItemContent>
+                <StackPanel Orientation="Vertical" Margin="5">
+                    <StackPanel Orientation="Horizontal">
+                        <!-- Label -->
+                        <TextBlock Text="Retrieved Model:"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0"
+                                   MinWidth="100"
+                                   ToolTip="The path to the currently loaded pointing model retrieved from APCC."/>
+
+                        <!-- Display retrieved path -->
+                        <TextBox Text="{Binding RetrievedModelPath, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 VerticalAlignment="Center"
+                                 MinWidth="300"
+                                 Margin="0,0,10,0"
+                                 ToolTip="Shows the full path to the current pointing model. This value is stored in plugin settings for use by other instructions."/>
+                        
+                        <!-- Get button -->
+                        <Button Content="Get"
+                                Click="GetCurrentModel_Click"
+                                Padding="10,2"
+                                MinWidth="60"
+                                Margin="0,0,5,0"
+                                ToolTip="Retrieve the current model path from the mount now (for preview). The sequence will also retrieve it automatically when run."/>
+                        
+                        <!-- Clear button -->
+                        <Button Content="Clear"
+                                Click="ClearCurrentModel_Click"
+                                Padding="10,2"
+                                MinWidth="60"
+                                ToolTip="Clear the retrieved model value from both this instruction and the plugin settings."/>
+                    </StackPanel>
+                    
+                    <TextBlock Text="Click 'Get' to retrieve the current model, or run the sequence to retrieve automatically"
+                               FontSize="10"
+                               Foreground="Gray"
+                               FontStyle="Italic"
+                               Margin="0,5,0,0"
+                               ToolTip="When the sequence runs, this instruction queries APCC for the currently loaded model and stores it for use by AP Load Model instructions in 'Use Current Model' mode."/>
+                </StackPanel>
+            </sequencer:SequenceBlockView.SequenceItemContent>
+        </sequencer:SequenceBlockView>
+    </DataTemplate>
+
+</ResourceDictionary>

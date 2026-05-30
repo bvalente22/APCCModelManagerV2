@@ -1,0 +1,91 @@
+<ResourceDictionary
+    x:Class="APCCModelManagerV2.SequenceItems.APHorizonLimitInstructionView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:APCCModelManagerV2.SequenceItems"
+    xmlns:conv="clr-namespace:APCCModelManagerV2.Converters"
+    xmlns:sequencer="clr-namespace:NINA.View.Sequencer;assembly=NINA.Sequencer"
+    xmlns:mini="clr-namespace:NINA.View.Sequencer.MiniSequencer;assembly=NINA.Sequencer"
+    xmlns:ninactrl="clr-namespace:NINA.CustomControlLibrary;assembly=NINA.CustomControlLibrary">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/NINA.CustomControlLibrary;component/Themes/Generic.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Converters -->
+    <conv:InverseBooleanToIntConverter x:Key="InverseBooleanToIntConverter"/>
+
+    <!-- Main instruction view -->
+    <DataTemplate DataType="{x:Type local:APHorizonLimitInstruction}">
+        <sequencer:SequenceBlockView>
+            <sequencer:SequenceBlockView.SequenceItemContent>
+                <StackPanel Orientation="Vertical" Margin="5">
+                    
+                    <!-- Description -->
+                    <TextBlock Text="Enable or disable APCC horizon limits to control mount movement restrictions." 
+                               FontStyle="Italic"
+                               Foreground="Gray"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,10"
+                               ToolTip="Horizon limits prevent the mount from slewing below a defined horizon altitude. When enabled, APCC will stop slews that would violate the horizon limit."/>
+                    
+                    <!-- Horizon Limit Setting -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Horizon Limits:" 
+                                   VerticalAlignment="Center" 
+                                   Margin="0,0,10,0"
+                                   MinWidth="100"
+                                   ToolTip="Choose whether to enable or disable horizon limits when this instruction runs."/>
+                        
+                        <ComboBox SelectedIndex="{Binding EnableHorizonLimits, Converter={StaticResource InverseBooleanToIntConverter}}"
+                                  MinWidth="100"
+                                  VerticalAlignment="Center"
+                                  ToolTip="Select Enable to activate horizon limits, or Disable to turn them off.">
+                            <ComboBoxItem Content="Enable" ToolTip="Enable horizon limits - the mount will not slew below the defined horizon altitude."/>
+                            <ComboBoxItem Content="Disable" ToolTip="Disable horizon limits - the mount can slew to any altitude. Use with caution!"/>
+                        </ComboBox>
+                    </StackPanel>
+                    
+                    <!-- Action Buttons -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                        <Button Content="Apply Now"
+                                Click="ApplyNow_Click"
+                                Padding="10,2"
+                                MinWidth="80"
+                                Margin="0,0,10,0"
+                                ToolTip="Apply the horizon limit setting immediately without running the sequence."/>
+                        
+                        <Button Content="Get Status"
+                                Click="GetStatus_Click"
+                                Padding="10,2"
+                                MinWidth="80"
+                                ToolTip="Query the current horizon limit status from the mount."/>
+                    </StackPanel>
+                    
+                    <!-- Result Display -->
+                    <TextBlock Text="{Binding LastResult}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Margin="0,5,0,0"
+                               ToolTip="Shows the result of the last operation."/>
+
+                </StackPanel>
+            </sequencer:SequenceBlockView.SequenceItemContent>
+        </sequencer:SequenceBlockView>
+    </DataTemplate>
+
+    <!-- Mini version for compact view -->
+    <DataTemplate x:Key="APCCModelManagerV2.SequenceItems.APHorizonLimitInstruction_Mini">
+        <mini:MiniSequenceItem>
+            <mini:MiniSequenceItem.SequenceItemContent>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" Margin="0,0,5,0">
+                        <Run Text="Horizon Limits:"/>
+                        <Run Text="{Binding EnableHorizonLimitsDisplay}" FontWeight="Bold"/>
+                    </TextBlock>
+                </StackPanel>
+            </mini:MiniSequenceItem.SequenceItemContent>
+        </mini:MiniSequenceItem>
+    </DataTemplate>
+
+</ResourceDictionary>

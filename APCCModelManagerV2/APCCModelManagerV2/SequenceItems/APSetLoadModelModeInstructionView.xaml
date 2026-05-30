@@ -1,0 +1,169 @@
+<ResourceDictionary
+    x:Class="APCCModelManagerV2.SequenceItems.APSetLoadModelModeInstructionView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:APCCModelManagerV2.SequenceItems"
+    xmlns:conv="clr-namespace:APCCModelManagerV2.Converters"
+    xmlns:sequencer="clr-namespace:NINA.View.Sequencer;assembly=NINA.Sequencer"
+    xmlns:mini="clr-namespace:NINA.View.Sequencer.MiniSequencer;assembly=NINA.Sequencer">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/NINA.CustomControlLibrary;component/Themes/Generic.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Converters -->
+    <conv:EnumToIntConverter x:Key="EnumToIntConverter"/>
+    <conv:BooleanToVisibilityCollapsedConverter x:Key="BooleanToVisibilityCollapsedConverter"/>
+
+    <!-- Main instruction view -->
+    <DataTemplate DataType="{x:Type local:APSetLoadModelModeInstruction}">
+        <sequencer:SequenceBlockView>
+            <sequencer:SequenceBlockView.SequenceItemContent>
+                <StackPanel Orientation="Vertical" Margin="5">
+                    
+                    <!-- Description -->
+                    <TextBlock Text="Sets the mode of all AP Load Model instructions in this target container" 
+                               FontStyle="Italic"
+                               Foreground="Gray"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,10"
+                               ToolTip="Use this instruction to batch-update all AP Load Model instructions within the same Deep Sky Object container."/>
+                    
+                    <!-- Mode Selection -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                        <TextBlock Text="Set Mode:" 
+                                   VerticalAlignment="Center" 
+                                   Margin="0,0,10,0"
+                                   MinWidth="80"
+                                   ToolTip="The mode that will be applied to all AP Load Model instructions."/>
+                        
+                        <ComboBox SelectedIndex="{Binding TargetMode, Converter={StaticResource EnumToIntConverter}}"
+                                  MinWidth="170"
+                                  VerticalAlignment="Center"
+                                  ToolTip="Select the mode to apply to all AP Load Model instructions in this target container.">
+                            <ComboBoxItem Content="Disabled (Skip)" ToolTip="Disable all AP Load Model instructions - they will be skipped."/>
+                            <ComboBoxItem Content="Manual Selection" ToolTip="Set all instructions to Manual mode - you can specify the model file."/>
+                            <ComboBoxItem Content="Automatic Selection" ToolTip="Set all instructions to Automatic mode - best model will be selected based on target."/>
+                            <ComboBoxItem Content="Default All-Sky Model" ToolTip="Set all instructions to use the default all-sky model from plugin settings."/>
+                            <ComboBoxItem Content="Use Current Model" ToolTip="Set all instructions to use the currently loaded model from the mount."/>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <!-- Manual Mode Options - Only visible when Manual is selected -->
+                    <StackPanel Orientation="Vertical" 
+                                Margin="0,5,0,5"
+                                Visibility="{Binding IsManualMode, Converter={StaticResource BooleanToVisibilityCollapsedConverter}}">
+                        
+                        <Border BorderBrush="#555555" 
+                                BorderThickness="1" 
+                                CornerRadius="3"
+                                Padding="10"
+                                Margin="0,0,0,5">
+                            
+                            <StackPanel Orientation="Vertical">
+                                <TextBlock Text="Manual Mode Options:" 
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,8"
+                                           ToolTip="Choose how to specify the model file for Manual mode."/>
+                                
+                                <!-- Manual Current Model Option -->
+                                <RadioButton Content="Manual Current Model"
+                                             IsChecked="{Binding IsManualCurrentModel, Mode=OneWay}"
+                                             GroupName="ManualOption"
+                                             Margin="0,0,0,5"
+                                             Tag="CurrentModel"
+                                             Checked="ManualOption_Checked"
+                                             ToolTip="Get the currently loaded model from the mount and apply it to all AP Load Model instructions."/>
+                                <TextBlock Text="Gets the currently active model from the mount and sets it on all AP Load Model instructions"
+                                           FontSize="10"
+                                           Foreground="Gray"
+                                           FontStyle="Italic"
+                                           Margin="20,0,0,10"
+                                           TextWrapping="Wrap"
+                                           ToolTip="Queries APCC for the current model and uses that path for all instructions."/>
+                                
+                                <!-- Manual Specified Model Option -->
+                                <RadioButton Content="Set Manual (Specified Model)"
+                                             IsChecked="{Binding IsManualSpecifiedModel, Mode=OneWay}"
+                                             GroupName="ManualOption"
+                                             Margin="0,0,0,5"
+                                             Tag="SpecifiedModel"
+                                             Checked="ManualOption_Checked"
+                                             ToolTip="Specify a model file path to apply to all AP Load Model instructions."/>
+                                
+                                <!-- Model Path controls - only visible when SpecifiedModel is selected -->
+                                <StackPanel Orientation="Horizontal" 
+                                            Margin="20,0,0,5"
+                                            Visibility="{Binding IsManualSpecifiedModel, Converter={StaticResource BooleanToVisibilityCollapsedConverter}}">
+                                    <TextBlock Text="Model:" 
+                                               VerticalAlignment="Center" 
+                                               Margin="0,0,5,0"
+                                               ToolTip="The pointing model file path to set on all instructions."/>
+                                    <TextBox Text="{Binding ManualModelPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             MinWidth="250"
+                                             VerticalAlignment="Center"
+                                             Margin="0,0,5,0"
+                                             ToolTip="Enter or browse for the full path to a .pnt pointing model file."/>
+                                    <Button Content="Select..."
+                                            Click="SelectModel_Click"
+                                            Padding="5,2"
+                                            MinWidth="60"
+                                            ToolTip="Browse for a pointing model file (.pnt)."/>
+                                </StackPanel>
+                                
+                                <TextBlock Text="Sets all AP Load Model instructions to Manual mode with the specified model file"
+                                           FontSize="10"
+                                           Foreground="Gray"
+                                           FontStyle="Italic"
+                                           Margin="20,0,0,0"
+                                           TextWrapping="Wrap"
+                                           Visibility="{Binding IsManualSpecifiedModel, Converter={StaticResource BooleanToVisibilityCollapsedConverter}}"
+                                           ToolTip="All AP Load Model instructions will use this exact model file."/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    
+                    <!-- Set Now Button -->
+                    <StackPanel Orientation="Horizontal" Margin="0,5,0,5">
+                        <Button Content="Set Now"
+                                Click="SetNow_Click"
+                                Padding="10,2"
+                                MinWidth="70"
+                                ToolTip="Apply the mode change immediately without running the sequence. Useful for configuring instructions before starting your imaging session."/>
+                    </StackPanel>
+                    
+                    <!-- Result Display -->
+                    <TextBlock Text="{Binding LastResult}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Margin="0,5,0,5"
+                               ToolTip="Shows the result of the last Set Now operation."/>
+                    
+                    <!-- Help Text -->
+                    <TextBlock Text="When executed, this instruction finds all AP Load Model instructions within the same Deep Sky Object container and sets their mode. Does not affect AP Load Model Simple instructions." 
+                               FontSize="10"
+                               Foreground="Gray"
+                               FontStyle="Italic"
+                               TextWrapping="Wrap"
+                               ToolTip="This instruction only affects AP Load Model instructions (not AP Load Model Simple) within the same parent container."/>
+
+                </StackPanel>
+            </sequencer:SequenceBlockView.SequenceItemContent>
+        </sequencer:SequenceBlockView>
+    </DataTemplate>
+
+    <!-- Mini version for compact view -->
+    <DataTemplate x:Key="APCCModelManagerV2.SequenceItems.APSetLoadModelModeInstruction_Mini">
+        <mini:MiniSequenceItem>
+            <mini:MiniSequenceItem.SequenceItemContent>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" Margin="0,0,5,0">
+                        <Run Text="Set Model Mode:"/>
+                        <Run Text="{Binding TargetModeDisplay}" FontWeight="Bold"/>
+                    </TextBlock>
+                </StackPanel>
+            </mini:MiniSequenceItem.SequenceItemContent>
+        </mini:MiniSequenceItem>
+    </DataTemplate>
+
+</ResourceDictionary>

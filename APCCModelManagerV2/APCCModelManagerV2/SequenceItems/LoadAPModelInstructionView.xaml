@@ -1,0 +1,426 @@
+<ResourceDictionary
+    x:Class="APCCModelManagerV2.SequenceItems.LoadAPModelInstructionView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:APCCModelManagerV2.SequenceItems"
+    xmlns:conv="clr-namespace:APCCModelManagerV2.Converters"
+    xmlns:sequencer="clr-namespace:NINA.View.Sequencer;assembly=NINA.Sequencer"
+    xmlns:mini="clr-namespace:NINA.View.Sequencer.MiniSequencer;assembly=NINA.Sequencer"
+    xmlns:ninactrl="clr-namespace:NINA.CustomControlLibrary;assembly=NINA.CustomControlLibrary"
+    xmlns:behaviors="clr-namespace:NINA.Sequencer.Behaviors;assembly=NINA.Sequencer"
+    xmlns:wpfutil="clr-namespace:NINA.WPF.Base.Utility;assembly=NINA.WPF.Base"
+    xmlns:i="http://schemas.microsoft.com/xaml/behaviors">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/NINA.CustomControlLibrary;component/Themes/Generic.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Converters -->
+    <conv:EnumToIntConverter x:Key="EnumToIntConverter"/>
+    <conv:FileNameConverter x:Key="FileNameConverter"/>
+    <conv:BooleanToVisibilityCollapsedConverter x:Key="BooleanToVisibilityCollapsedConverter"/>
+    <conv:InverseBooleanToVisibilityCollapsedConverter x:Key="InverseBooleanToVisibilityCollapsedConverter"/>
+
+    <!-- Control template for instruction buttons (reset, delete, clone) -->
+    <ControlTemplate x:Key="InstructionButtons">
+        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button
+                Width="25"
+                Height="25"
+                Margin="5,0,0,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Command="{Binding ResetProgressCommand}"
+                Style="{StaticResource SecondaryBackgroundButton}"
+                Visibility="{Binding DetachCommand, Converter={StaticResource NullToVisibilityCollapsedConverter}}">
+                <Grid>
+                    <Path
+                        Margin="5"
+                        Data="{StaticResource RefreshSVG}"
+                        Fill="{StaticResource ButtonForegroundBrush}"
+                        Stretch="Uniform"
+                        UseLayoutRounding="True" />
+                </Grid>
+                <Button.ToolTip>
+                    <ToolTip>
+                        <TextBlock Foreground="{StaticResource PrimaryBrush}" Text="Reset Progress" />
+                    </ToolTip>
+                </Button.ToolTip>
+            </Button>
+
+            <Button
+                Width="25"
+                Height="25"
+                Margin="5,0,0,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Command="{Binding DetachCommand}"
+                Style="{StaticResource SecondaryBackgroundButton}"
+                Visibility="{Binding DetachCommand, Converter={StaticResource NullToVisibilityCollapsedConverter}}">
+                <Grid>
+                    <Path
+                        Margin="5"
+                        Data="{StaticResource TrashCanSVG}"
+                        Fill="{StaticResource ButtonForegroundBrush}"
+                        Stretch="Uniform"
+                        UseLayoutRounding="True" />
+                </Grid>
+                <Button.ToolTip>
+                    <ToolTip>
+                        <TextBlock Foreground="{StaticResource PrimaryBrush}" Text="Delete" />
+                    </ToolTip>
+                </Button.ToolTip>
+            </Button>
+
+            <Button
+                Width="25"
+                Height="25"
+                Margin="5,0,0,0"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Command="{Binding AddCloneToParentCommand}"
+                Style="{StaticResource SecondaryBackgroundButton}"
+                Visibility="{Binding AddCloneToParentCommand, Converter={StaticResource NullToVisibilityCollapsedConverter}}">
+                <Grid>
+                    <Path
+                        Margin="5"
+                        Data="{StaticResource CopySVG}"
+                        Fill="{StaticResource ButtonForegroundBrush}"
+                        Stretch="Uniform"
+                        UseLayoutRounding="True" />
+                </Grid>
+                <Button.ToolTip>
+                    <ToolTip>
+                        <TextBlock Foreground="{StaticResource PrimaryBrush}" Text="Clone" />
+                    </ToolTip>
+                </Button.ToolTip>
+            </Button>
+        </StackPanel>
+    </ControlTemplate>
+
+    <!-- Main instruction view - custom container with instructions only -->
+    <DataTemplate DataType="{x:Type local:LoadAPModelInstruction}">
+        <Border>
+            <Border.Resources>
+                <wpfutil:SharedResourceDictionary Source="/NINA.Sequencer;component/Resources/Styles/ProgressStyle.xaml" />
+            </Border.Resources>
+            <i:Interaction.Behaviors>
+                <!-- Drop area above and below the container -->
+                <behaviors:DragOverBehavior
+                    AllowDragCenter="False"
+                    DragAboveSize="25"
+                    DragBelowSize="15" />
+            </i:Interaction.Behaviors>
+            <ninactrl:DetachingExpander>
+                <ninactrl:DetachingExpander.Header>
+                    <Grid
+                        MinHeight="35"
+                        Margin="0"
+                        HorizontalAlignment="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}, Mode=OneWayToSource}"
+                        Background="{StaticResource SecondaryBackgroundBrush}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        
+                        <!-- Header content -->
+                        <StackPanel Grid.Column="0" Orientation="Horizontal">
+                            <TextBlock 
+                                MinHeight="25"
+                                Margin="10,5,5,5"
+                                Foreground="White"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                FontWeight="Bold"
+                                Text="AP Load Model" />
+                            
+                            <!-- Validation error indicator -->
+                            <Border
+                                Width="20"
+                                Height="20"
+                                Margin="5,0,5,0"
+                                Background="{StaticResource NotificationErrorBrush}"
+                                BorderBrush="Transparent"
+                                CornerRadius="10">
+                                <Border.Visibility>
+                                    <PriorityBinding>
+                                        <Binding
+                                            Converter="{StaticResource ZeroToVisibilityConverter}"
+                                            FallbackValue="Collapsed"
+                                            Path="Issues.Count" />
+                                    </PriorityBinding>
+                                </Border.Visibility>
+                                <Path
+                                    HorizontalAlignment="Right"
+                                    Data="{StaticResource ExclamationCircledSVG}"
+                                    Fill="{StaticResource ButtonForegroundBrush}"
+                                    Stretch="Uniform" />
+                                <Border.ToolTip>
+                                    <ItemsControl ItemsSource="{Binding Issues}" />
+                                </Border.ToolTip>
+                            </Border>
+                            
+                            <!-- Mode selector -->
+                            <TextBlock Text="Mode:" 
+                                       VerticalAlignment="Center" 
+                                       Margin="10,0,5,0"/>
+                            <ComboBox SelectedIndex="{Binding SelectionMode, Converter={StaticResource EnumToIntConverter}}"
+                                      MinWidth="150"
+                                      VerticalAlignment="Center"
+                                      ToolTip="Select how the pointing model should be chosen: Disabled (skip), Manual (browse for file), Automatic (best match for target), Default All-Sky, Use Current, or Skip to Instructions.">
+                                <ComboBoxItem Content="Disabled (Skip)"/>
+                                <ComboBoxItem Content="Manual Selection"/>
+                                <ComboBoxItem Content="Automatic Selection"/>
+                                <ComboBoxItem Content="Default All-Sky Model"/>
+                                <ComboBoxItem Content="Use Current Model"/>
+                                <ComboBoxItem Content="Skip to Instructions"/>
+                            </ComboBox>
+                        </StackPanel>
+                        
+                        <!-- Progress indicator -->
+                        <Border Grid.Column="1" Background="{StaticResource SecondaryBackgroundBrush}">
+                            <ContentPresenter
+                                Margin="2,0,10,0"
+                                HorizontalAlignment="Right"
+                                Content="{Binding}"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource ProgressPresenter}" />
+                        </Border>
+                        
+                        <!-- Buttons -->
+                        <Border
+                            Grid.Column="2"
+                            HorizontalAlignment="Stretch"
+                            Background="{StaticResource SecondaryBackgroundBrush}">
+                            <Control Template="{StaticResource InstructionButtons}" />
+                        </Border>
+                    </Grid>
+                </ninactrl:DetachingExpander.Header>
+                
+                <!-- Expanded content -->
+                <StackPanel Grid.Row="1" Orientation="Vertical">
+                    
+                    <!-- Mode-specific controls -->
+                    <Border
+                        Margin="5,5,5,0"
+                        Padding="10"
+                        BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1"
+                        Background="{StaticResource BackgroundBrush}">
+                        <StackPanel Orientation="Vertical">
+                            
+                            <!-- Disabled Mode Display -->
+                            <StackPanel Orientation="Vertical" 
+                                        Visibility="{Binding IsDisabledMode, Converter={StaticResource BooleanToVisibilityCollapsedConverter}}">
+                                <TextBlock Text="This instruction is disabled and will be skipped during execution." 
+                                           FontStyle="Italic"
+                                           Foreground="Gray"/>
+                            </StackPanel>
+
+                            <!-- Manual Mode Controls -->
+                            <StackPanel Orientation="Vertical" 
+                                        Visibility="{Binding IsManualMode, Converter={StaticResource BooleanToVisibilityCollapsedConverter}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Model File:" 
+                                               VerticalAlignment="Center" 
+                                               Margin="0,0,10,0"
+                                               MinWidth="80"/>
+                                    <TextBox Text="{Binding ModelFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             MinWidth="300"
+                                             VerticalAlignment="Center"
+                                             Margin="0,0,5,0"
+                                             ToolTip="The full path to the pointing model file (.pnt) to load."/>
+                                    <Button Content="Browse..."
+                                            Click="BrowseModelFile_Click"
+                                            Padding="5,2"
+                                            MinWidth="70"
+                                            ToolTip="Browse for a pointing model file."/>
+                                    <Button Content="Current Model"
+                                            Click="GetCurrentModel_Click"
+                                            Padding="5,2"
+                                            MinWidth="90"
+                                            Margin="5,0,0,0"
+                                            ToolTip="Get the currently loaded model from the mount and use it as the model file."/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Default All-Sky Mode Controls -->
+                            <StackPanel Orientation="Vertical" 
+                                        Visibility="{Binding IsDefaultAllSkyMode, Converter={StaticResource BooleanToVisibilityCollapsedConverter}}">
+                                <TextBlock Text="Will load the default all-sky model configured in plugin settings" 
+                                           FontStyle="Italic"
+                                           Foreground="Gray"
+                                           Margin="0,0,0,5"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Default Model:" 
+                                               VerticalAlignment="Center" 
+                                               Margin="0,0,10,0"
+                                               MinWidth="80"/>
+                                    <TextBox Text="{Binding DefaultAllSkyModelPath, Mode=OneWay}"
+                                             MinWidth="300"
+                                             VerticalAlignment="Center"
+                                             Margin="0,0,5,0"
+                                             IsReadOnly="True"
+                                             ToolTip="The path to the default all-sky model. Configure this in the plugin options."/>
+                                    <Button Content="Select..."
+                                            Click="SelectDefaultAllSky_Click"
+                                            Padding="5,2"
+                                            MinWidth="70"
+                                            ToolTip="Browse for a model file to set as the default all-sky model."/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Use Current Model Mode Controls -->
+                            <StackPanel Orientation="Vertical" 
+                                        Visibility="{Binding IsUseCurrentMode, Converter={StaticResource BooleanToVisibilityCollapsedConverter}}">
+                                <TextBlock Text="Will load the model path stored from 'AP Get Current Model' instruction" 
+                                           FontStyle="Italic"
+                                           Foreground="Gray"
+                                           Margin="0,0,0,5"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Retrieved Model:" 
+                                               VerticalAlignment="Center" 
+                                               Margin="0,0,10,0"
+                                               MinWidth="80"/>
+                                    <TextBox Text="{Binding CurrentModelPathFromSettings, Mode=OneWay}"
+                                             MinWidth="300"
+                                             VerticalAlignment="Center"
+                                             Margin="0,0,10,0"
+                                             IsReadOnly="True"
+                                             ToolTip="The model path retrieved by 'AP Get Current Model' instruction."/>
+                                    <Button Content="Get"
+                                            Click="GetCurrentModelForUseCurrent_Click"
+                                            Padding="10,2"
+                                            MinWidth="60"
+                                            ToolTip="Retrieve the current model from the mount now (for preview only)."/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Automatic Mode Controls -->
+                            <StackPanel Orientation="Vertical" 
+                                        Visibility="{Binding IsAutomaticMode, Converter={StaticResource BooleanToVisibilityCollapsedConverter}}">
+                                <TextBlock Text="Automatic mode will select the best model based on target position" 
+                                           FontStyle="Italic"
+                                           Foreground="Gray"
+                                           Margin="0,0,0,5"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Target Declination:" 
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,5,0"
+                                               MinWidth="80"/>
+                                    <TextBox Text="{Binding TestDeclinationDisplay, Mode=OneWay}"
+                                             VerticalAlignment="Center"
+                                             MinWidth="80"
+                                             Margin="0,0,5,0"
+                                             IsReadOnly="True"
+                                             Background="#333333"
+                                             ToolTip="The target declination from the parent container (Deep Sky Object target)."/>
+                                    <TextBlock Text="°" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <Button Content="Check"
+                                            Click="CheckAutoMatchFromContainer_Click"
+                                            Padding="5,2"
+                                            MinWidth="60"
+                                            ToolTip="Preview which model would be selected for this target without actually loading it."/>
+                                </StackPanel>
+                                <TextBlock Tag="AutoCheckResultText"
+                                           Text=""
+                                           FontSize="11"
+                                           TextWrapping="Wrap"
+                                           Margin="0,5,0,0"/>
+                            </StackPanel>
+
+                            <!-- Skip to Instructions Mode Display -->
+                            <StackPanel Orientation="Vertical" 
+                                        Visibility="{Binding IsSkipToInstructionsMode, Converter={StaticResource BooleanToVisibilityCollapsedConverter}}">
+                                <TextBlock Text="Skip to Instructions mode bypasses model loading and runs contained instructions directly." 
+                                           FontStyle="Italic"
+                                           Foreground="LightBlue"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock Text="Use this mode to execute the instructions without any model evaluation." 
+                                           FontSize="11"
+                                           Foreground="Gray"
+                                           Margin="0,3,0,0"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    
+                    <!-- Instructions container (instructions only - no triggers/conditions) -->
+                    <StackPanel Orientation="Vertical"
+                                Margin="5,5,5,5"
+                                Visibility="{Binding IsDisabledMode, Converter={StaticResource InverseBooleanToVisibilityCollapsedConverter}}">
+                        
+                        <!-- Description text above instructions area -->
+                        <TextBlock Margin="0,0,0,3"
+                                   FontStyle="Italic"
+                                   Foreground="Gray">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="If Load Model fails, the following instructions will run:"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSkipToInstructionsMode}" Value="True">
+                                            <Setter Property="Text" Value="The following instructions will run:"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        
+                        <Border
+                            MinHeight="40"
+                            BorderBrush="{StaticResource BorderBrush}"
+                            BorderThickness="1"
+                            ToolTip="Drag and drop instructions here. These will execute if model loading fails (or always in Skip to Instructions mode).">
+                            <Grid Background="{StaticResource BackgroundBrush}" DataContext="{Binding Instructions}">
+                                <!-- Instructions list -->
+                                <ItemsControl MinHeight="35" ItemsSource="{Binding Items}" />
+                                
+                                <!-- Placeholder text when empty -->
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    FontStyle="Italic"
+                                    Opacity="0.4"
+                                    Visibility="{Binding Items.Count, Converter={StaticResource InverseZeroToVisibilityConverter}}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="Drag failure instructions here..."/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DataContext.IsSkipToInstructionsMode, RelativeSource={RelativeSource AncestorType=StackPanel, AncestorLevel=1}}" Value="True">
+                                                    <Setter Property="Text" Value="Drag instructions here..."/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                
+                                <!-- Drag and drop behaviors -->
+                                <i:Interaction.Behaviors>
+                                    <behaviors:DragOverBehavior DragAboveSize="0" DragBelowSize="0" />
+                                    <behaviors:DropIntoBehavior AllowedDragDropTypesString="NINA.Sequencer.Container.ISequenceContainer;NINA.Sequencer.SequenceItem.ISequenceItem;NINA.Sequencer.TemplatedSequenceContainer" OnDropCommand="DropIntoCommand" />
+                                </i:Interaction.Behaviors>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                    
+                </StackPanel>
+            </ninactrl:DetachingExpander>
+        </Border>
+    </DataTemplate>
+
+    <!-- Mini version for compact view -->
+    <DataTemplate x:Key="APCCModelManagerV2.SequenceItems.LoadAPModelInstruction_Mini">
+        <mini:MiniSequenceItem>
+            <mini:MiniSequenceItem.SequenceItemContent>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" Margin="0,0,5,0">
+                        <Run Text="Load Model:"/>
+                        <Run Text="{Binding SelectionMode}" FontWeight="Bold"/>
+                    </TextBlock>
+                </StackPanel>
+            </mini:MiniSequenceItem.SequenceItemContent>
+        </mini:MiniSequenceItem>
+    </DataTemplate>
+
+</ResourceDictionary>
