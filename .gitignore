@@ -7,6 +7,9 @@
 [Bb]in/
 [Oo]bj/
 
+## Packaged plugin zips produced by the release packaging step
+/dist/
+
 ## Visual Studio / Rider IDE state
 .vs/
 *.user

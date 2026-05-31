@@ -2,3 +2,11 @@
 2.0.0.0.24 - 12/31 
 - removed alerts regarding mount not appearing to be an AP mount. Failures due to a non-AP mount will be logged to nina error logs
 - added "Set Now" option in AP Set Model Options to test settings with a connected mount
+2.0.0.0.25 - 5/30 (test build - code-review cleanup)
+- thread-safe model database refresh (eliminates rare "collection modified" errors)
+- "Test Match" now uses the same logic as automatic model selection
+- resilient folder scan (skips unreadable subfolders instead of aborting)
+- consistent model expiration (uses the model's own date, not the file timestamp)
+- folder-monitor check interval is now configurable (default 30s)
+- logged previously-silent errors; removed dead code
+- added README and unit tests
