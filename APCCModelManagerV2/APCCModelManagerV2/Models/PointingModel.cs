@@ -241,14 +241,4 @@ namespace APCCModelManagerV2.Models
             return $"{FileName} ({TotalPoints} pts, {CoveredDecLines.Count} dec lines, {AgeDays:F0} days old)";
         }
     }
-
-    /// <summary>
-    /// Model selection mode
-    /// </summary>
-    public enum ModelSelectionMode
-    {
-        Manual,
-        Automatic,
-        CreateNew
-    }
 }
