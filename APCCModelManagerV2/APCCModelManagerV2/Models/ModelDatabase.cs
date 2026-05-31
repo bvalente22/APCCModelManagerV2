@@ -21,7 +21,11 @@ namespace APCCModelManagerV2.Models
         private string _basePath;
         private bool _disposed;
         private DateTime _lastFolderCheck = DateTime.MinValue;
-        private Dictionary<string, DateTime> _fileLastModified = new Dictionary<string, DateTime>();
+        private readonly ConcurrentDictionary<string, DateTime> _fileLastModified = new ConcurrentDictionary<string, DateTime>();
+
+        // Serializes RefreshDatabase so concurrent callers (constructor, polling timer,
+        // folder-change dialog, options UI) cannot interleave and corrupt the collections.
+        private readonly object _refreshLock = new object();
 
         // Scan statistics
         private int _filesScanned;
@@ -99,24 +103,29 @@ namespace APCCModelManagerV2.Models
         /// </summary>
         public void RefreshDatabase(string basePath, int expirationDays)
         {
+            lock (_refreshLock)
+            {
             _basePath = basePath;
-            _models.Clear();
             _filesScanned = 0;
             _lastScanTime = DateTime.Now;
 
-            // Clear unique value sets
-            UniqueAppmVersions.Clear();
-            UniqueMountTypes.Clear();
-            UniqueMountFirmwares.Clear();
-            UniqueUserNames.Clear();
-            UniqueSiteLocations.Clear();
-            UniqueTelescopeDescs.Clear();
-            UniqueSiteLatitudes.Clear();
-            UniqueSiteElevations.Clear();
+            // Build into fresh local collections, then publish atomically so readers never
+            // observe a half-cleared / half-populated set.
+            var models = new ConcurrentDictionary<string, PointingModel>();
+            var appmVersions = new HashSet<string>();
+            var mountTypes = new HashSet<string>();
+            var mountFirmwares = new HashSet<string>();
+            var userNames = new HashSet<string>();
+            var siteLocations = new HashSet<string>();
+            var telescopeDescs = new HashSet<string>();
+            var siteLatitudes = new HashSet<double>();
+            var siteElevations = new HashSet<double>();
 
             if (!Directory.Exists(basePath))
             {
                 Logger.Warning($"ModelDatabase: Base path does not exist: {basePath}");
+                Publish(models, appmVersions, mountTypes, mountFirmwares, userNames,
+                    siteLocations, telescopeDescs, siteLatitudes, siteElevations);
                 return;
             }
 
@@ -135,25 +144,25 @@ namespace APCCModelManagerV2.Models
                         var model = ParsePntFile(file, expirationDays);
                         if (model != null)
                         {
-                            _models[file] = model;
+                            models[file] = model;
                             
                             // Track unique values for dropdown lists
                             if (!string.IsNullOrWhiteSpace(model.AppmVersion))
-                                UniqueAppmVersions.Add(model.AppmVersion);
+                                appmVersions.Add(model.AppmVersion);
                             if (!string.IsNullOrWhiteSpace(model.MountType))
-                                UniqueMountTypes.Add(model.MountType);
+                                mountTypes.Add(model.MountType);
                             if (!string.IsNullOrWhiteSpace(model.MountFirmware))
-                                UniqueMountFirmwares.Add(model.MountFirmware);
+                                mountFirmwares.Add(model.MountFirmware);
                             if (!string.IsNullOrWhiteSpace(model.UserName))
-                                UniqueUserNames.Add(model.UserName);
+                                userNames.Add(model.UserName);
                             if (!string.IsNullOrWhiteSpace(model.SiteLocation))
-                                UniqueSiteLocations.Add(model.SiteLocation);
+                                siteLocations.Add(model.SiteLocation);
                             if (!string.IsNullOrWhiteSpace(model.TelescopeDesc))
-                                UniqueTelescopeDescs.Add(model.TelescopeDesc);
+                                telescopeDescs.Add(model.TelescopeDesc);
                             if (model.SiteLatitude != 0)
-                                UniqueSiteLatitudes.Add(Math.Round(model.SiteLatitude, 4));
+                                siteLatitudes.Add(Math.Round(model.SiteLatitude, 4));
                             if (model.SiteElevation != 0)
-                                UniqueSiteElevations.Add(Math.Round(model.SiteElevation, 1));
+                                siteElevations.Add(Math.Round(model.SiteElevation, 1));
                             
                             Logger.Debug($"ModelDatabase: Parsed {model.FileName}: {model.TotalPoints} points, {model.CoveredDecLines.Count} dec lines");
                         }
@@ -164,6 +173,9 @@ namespace APCCModelManagerV2.Models
                     }
                 }
 
+                Publish(models, appmVersions, mountTypes, mountFirmwares, userNames,
+                    siteLocations, telescopeDescs, siteLatitudes, siteElevations);
+
                 Logger.Info($"ModelDatabase: Successfully loaded {_models.Count} models");
 
                 // Set up file watcher
@@ -173,6 +185,28 @@ namespace APCCModelManagerV2.Models
             {
                 Logger.Error($"ModelDatabase: Error scanning directory: {ex.Message}");
             }
+            }
+        }
+
+        /// <summary>
+        /// Atomically swaps in the freshly built model map and unique-value sets so that
+        /// readers on other threads only ever see a fully-populated snapshot.
+        /// </summary>
+        private void Publish(
+            ConcurrentDictionary<string, PointingModel> models,
+            HashSet<string> appmVersions, HashSet<string> mountTypes, HashSet<string> mountFirmwares,
+            HashSet<string> userNames, HashSet<string> siteLocations, HashSet<string> telescopeDescs,
+            HashSet<double> siteLatitudes, HashSet<double> siteElevations)
+        {
+            _models = models;
+            UniqueAppmVersions = appmVersions;
+            UniqueMountTypes = mountTypes;
+            UniqueMountFirmwares = mountFirmwares;
+            UniqueUserNames = userNames;
+            UniqueSiteLocations = siteLocations;
+            UniqueTelescopeDescs = telescopeDescs;
+            UniqueSiteLatitudes = siteLatitudes;
+            UniqueSiteElevations = siteElevations;
         }
 
         /// <summary>
