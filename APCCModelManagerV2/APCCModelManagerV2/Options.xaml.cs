@@ -421,12 +421,12 @@ namespace APCCModelManagerV2
                 if (lastAutoScan > DateTime.MinValue)
                 {
                     TimeSpan elapsed = DateTime.Now - lastAutoScan;
-                    int secondsUntilNext = Math.Max(0, 10 - (int)elapsed.TotalSeconds);
+                    int secondsUntilNext = Math.Max(0, Properties.Settings.Default.PollingIntervalSeconds - (int)elapsed.TotalSeconds);
                     countdownText.Text = $"{secondsUntilNext}s";
                 }
                 else
                 {
-                    countdownText.Text = "~10s";
+                    countdownText.Text = $"~{Properties.Settings.Default.PollingIntervalSeconds}s";
                 }
             }
 
@@ -729,12 +729,12 @@ namespace APCCModelManagerV2
                 if (lastAutoScan > DateTime.MinValue)
                 {
                     TimeSpan elapsed = DateTime.Now - lastAutoScan;
-                    int secondsUntilNext = Math.Max(0, 10 - (int)elapsed.TotalSeconds);
+                    int secondsUntilNext = Math.Max(0, Properties.Settings.Default.PollingIntervalSeconds - (int)elapsed.TotalSeconds);
                     countdownText.Text = $"~{secondsUntilNext}s";
                 }
                 else
                 {
-                    countdownText.Text = "~10s";
+                    countdownText.Text = $"~{Properties.Settings.Default.PollingIntervalSeconds}s";
                 }
             }
 

@@ -371,5 +371,17 @@ namespace APCCModelManagerV2.Properties {
                 this["TryFilenameForAging"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("30")]
+        public int PollingIntervalSeconds {
+            get {
+                return ((int)(this["PollingIntervalSeconds"]));
+            }
+            set {
+                this["PollingIntervalSeconds"] = value;
+            }
+        }
     }
 }

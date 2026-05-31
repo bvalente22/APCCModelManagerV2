@@ -57,6 +57,11 @@ namespace APCCModelManagerV2
                 MinPointCount = 20;
             }
 
+            if (PollingIntervalSeconds == 0)
+            {
+                PollingIntervalSeconds = 30;
+            }
+
             // Initialize the model database
             _modelDatabase = new ModelDatabase();
             Logger.Info($"APCCModelManagerV2: Model database instance created");
@@ -218,6 +223,20 @@ namespace APCCModelManagerV2
             set
             {
                 Properties.Settings.Default.AutoScanOnStartup = value;
+                CoreUtil.SaveSettings(Properties.Settings.Default);
+                RaisePropertyChanged();
+            }
+        }
+
+        /// <summary>
+        /// How often (seconds) the folder monitor polls for .pnt changes. Default 30.
+        /// </summary>
+        public int PollingIntervalSeconds
+        {
+            get => Properties.Settings.Default.PollingIntervalSeconds;
+            set
+            {
+                Properties.Settings.Default.PollingIntervalSeconds = value;
                 CoreUtil.SaveSettings(Properties.Settings.Default);
                 RaisePropertyChanged();
             }

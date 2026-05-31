@@ -524,9 +524,11 @@ namespace APCCModelManagerV2.Models
 
                 Logger.Info($"ModelDatabase: FileSystemWatcher enabled for {basePath}");
 
-                // Also set up a polling timer as backup (every 10 seconds)
-                _pollingTimer = new Timer(OnPollingTimerElapsed, null, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
-                Logger.Info("ModelDatabase: Polling timer enabled (10 second interval)");
+                // Also set up a polling timer as a backup for the file watcher.
+                int pollSeconds = Properties.Settings.Default.PollingIntervalSeconds;
+                if (pollSeconds < 5) pollSeconds = 30;  // guard against unset / too-small values
+                _pollingTimer = new Timer(OnPollingTimerElapsed, null, TimeSpan.FromSeconds(pollSeconds), TimeSpan.FromSeconds(pollSeconds));
+                Logger.Info($"ModelDatabase: Polling timer enabled ({pollSeconds} second interval)");
 
                 // Initialize file tracking
                 UpdateFileTracking();

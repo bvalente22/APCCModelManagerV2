@@ -167,6 +167,16 @@
                                        Foreground="Gray"
                                        FontStyle="Italic"
                                        Margin="0,3,0,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0"
+                                        ToolTip="How often (in seconds) the folder monitor polls for added/changed/removed .pnt files. Takes effect after the next database refresh.">
+                                <TextBlock Text="Check interval (sec): " FontSize="11" VerticalAlignment="Center"/>
+                                <ninactrl:IntStepperControl
+                                    MinValue="5"
+                                    MaxValue="3600"
+                                    StepSize="5"
+                                    Value="{Binding PollingIntervalSeconds, Mode=TwoWay}"
+                                    MinWidth="70"/>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                     
