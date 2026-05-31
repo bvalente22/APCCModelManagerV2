@@ -23,7 +23,7 @@
   "ShortDescription": "Intelligent pointing model management for Astro-Physics mounts",
   "LongDescription": "Automatically selects and loads the best matching pointing model based on target coordinates and declination coverage analysis of .pnt files. Features include model database scanning, smart matching based on declination coverage, and configurable selection criteria.",
   "ChangelogURL": "",
-  "Repository": "https://github.com/bvalente22/APCCModelManagerV2",
+  "Repository": "https://github.com/bvalente22/APModelManagerNINAPlugin",
   "License": "MPL-2.0",
   "LicenseURL": "",
   "Tags": [
