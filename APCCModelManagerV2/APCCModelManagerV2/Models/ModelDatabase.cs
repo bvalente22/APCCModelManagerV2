@@ -56,6 +56,14 @@ namespace APCCModelManagerV2.Models
         private static readonly Regex TelescopeDescRegex = new Regex(@"#\s*Telescope Description\s*\|\s*(.*)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex SiteElevationRegex = new Regex(@"#\s*Site Elevation\s*\|\s*([-\d.]+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+        // Resilient recursive enumeration: skip folders we can't read instead of
+        // aborting the whole scan on the first UnauthorizedAccessException.
+        private static readonly EnumerationOptions PntEnumOptions = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true
+        };
+
         /// <summary>
         /// Number of models in the database
         /// </summary>
@@ -116,7 +124,7 @@ namespace APCCModelManagerV2.Models
 
             try
             {
-                var pntFiles = Directory.GetFiles(basePath, "*.pnt", SearchOption.AllDirectories);
+                var pntFiles = Directory.GetFiles(basePath, "*.pnt", PntEnumOptions);
                 _filesScanned = pntFiles.Length;
                 Logger.Info($"ModelDatabase: Found {pntFiles.Length} .pnt files");
 
@@ -254,15 +262,10 @@ namespace APCCModelManagerV2.Models
                 DateCreated = File.GetCreationTime(filePath)
             };
 
-            // Check if model is expired
-            var age = DateTime.Now - model.DateCreated;
-            model.IsExpired = age.TotalDays > expirationDays;
-
             var decPointCounts = new Dictionary<double, int>();
             var haPointCounts = new Dictionary<double, int>();
             var allDeclinations = new HashSet<double>();
             var allHourAngles = new HashSet<double>();
-            bool foundColumnHeader = false;
             int dataLinesFound = 0;
 
             try
@@ -273,12 +276,6 @@ namespace APCCModelManagerV2.Models
                 {
                     if (string.IsNullOrWhiteSpace(line))
                         continue;
-
-                    // Skip checksum-only lines (first line, typically 4 hex chars followed by comment)
-                    if (line.Length >= 4 && line.Substring(0, 4).All(c => "0123456789ABCDEFabcdef".Contains(c)))
-                    {
-                        // This could be a header line OR a data line - check for content after checksum
-                    }
 
                     // Parse header values from comment lines
                     var siteLatMatch = SiteLatitudeRegex.Match(line);
@@ -386,7 +383,6 @@ namespace APCCModelManagerV2.Models
                     // Format: "6DDE #                A,                    B,                    C, D, E"
                     if (line.Contains("#") && line.Contains("A,") && line.Contains("B,") && line.Contains("C,"))
                     {
-                        foundColumnHeader = true;
                         continue;
                     }
 
@@ -453,6 +449,10 @@ namespace APCCModelManagerV2.Models
                 }
                 model.PointCount = model.TotalPoints;
 
+                // Determine expiry from the final DateCreated (which may have been overwritten
+                // by the parsed "# DateTime" header above), not the raw file-creation timestamp.
+                model.IsExpired = model.AgeDays > expirationDays;
+
                 Logger.Debug($"ModelDatabase: Parsed {model.FileName}: {dataLinesFound} data lines, {model.CoveredDecLines.Count} covered dec lines, Dec range {model.MinDeclination:F2}° to {model.MaxDeclination:F2}°");
 
                 return model;
@@ -514,7 +514,7 @@ namespace APCCModelManagerV2.Models
             try
             {
                 _fileLastModified.Clear();
-                var pntFiles = Directory.GetFiles(_basePath, "*.pnt", SearchOption.AllDirectories);
+                var pntFiles = Directory.GetFiles(_basePath, "*.pnt", PntEnumOptions);
                 foreach (var file in pntFiles)
                 {
                     _fileLastModified[file] = File.GetLastWriteTime(file);
@@ -538,7 +538,7 @@ namespace APCCModelManagerV2.Models
             {
                 _lastAutoScanTime = DateTime.Now;
                 
-                var currentFiles = Directory.GetFiles(_basePath, "*.pnt", SearchOption.AllDirectories);
+                var currentFiles = Directory.GetFiles(_basePath, "*.pnt", PntEnumOptions);
                 var currentFileSet = new HashSet<string>(currentFiles);
                 var trackedFileSet = new HashSet<string>(_fileLastModified.Keys);
                 bool needsRefresh = false;
