@@ -497,7 +497,7 @@ namespace APCCModelManagerV2
                         dialog.SelectedPath = currentPath;
                     }
                 }
-                catch { }
+                catch (Exception ex) { Logger.Debug($"Could not set dialog initial directory: {ex.Message}"); }
 
                 if (dialog.ShowDialog() == Forms.DialogResult.OK)
                 {
@@ -539,7 +539,7 @@ namespace APCCModelManagerV2
                         dialog.InitialDirectory = basePath;
                     }
                 }
-                catch { }
+                catch (Exception ex) { Logger.Debug($"Could not set dialog initial directory: {ex.Message}"); }
 
                 if (dialog.ShowDialog() == true)
                 {

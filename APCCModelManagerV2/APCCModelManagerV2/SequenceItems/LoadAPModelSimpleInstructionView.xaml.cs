@@ -163,7 +163,7 @@ namespace APCCModelManagerV2.SequenceItems
                         dialog.InitialDirectory = basePath;
                     }
                 }
-                catch { }
+                catch (Exception ex) { Logger.Debug($"Could not set dialog initial directory: {ex.Message}"); }
 
                 if (dialog.ShowDialog() == true)
                 {

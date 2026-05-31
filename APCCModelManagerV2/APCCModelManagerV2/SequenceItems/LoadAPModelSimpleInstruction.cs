@@ -274,7 +274,7 @@ namespace APCCModelManagerV2.SequenceItems
                     if (val is double d) return d;
                 }
             }
-            catch { }
+            catch (Exception ex) { Logger.Debug($"Declination reflection probe failed: {ex.Message}"); }
             return null;
         }
 
@@ -303,7 +303,7 @@ namespace APCCModelManagerV2.SequenceItems
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { Logger.Debug($"Declination reflection probe failed: {ex.Message}"); }
             return null;
         }
 
@@ -328,7 +328,7 @@ namespace APCCModelManagerV2.SequenceItems
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { Logger.Debug($"Declination reflection probe failed: {ex.Message}"); }
             return null;
         }
 
@@ -350,7 +350,7 @@ namespace APCCModelManagerV2.SequenceItems
                     return TryGetDecDirect(current);
                 }
             }
-            catch { }
+            catch (Exception ex) { Logger.Debug($"Declination reflection probe failed: {ex.Message}"); }
             return null;
         }
 
