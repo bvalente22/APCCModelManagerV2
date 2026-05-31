@@ -964,10 +964,21 @@ namespace APCCModelManagerV2
                     bool siteLatOk = !checkSiteLatitude || Math.Abs(model.SiteLatitude - requiredSiteLatitude) <= siteLatTolerance;
                     bool siteElevOk = !checkSiteElevation || Math.Abs(model.SiteElevation - requiredSiteElevation) <= siteElevTolerance;
                     
-                    bool basicValid = ageOk && pointsOk && linesOk && straddlesOk;
-                    bool extendedValid = appmVersionOk && mountTypeOk && mountFirmwareOk && userNameOk && 
-                                        siteLocationOk && telescopeDescOk && siteLatOk && siteElevOk;
-                    bool isValid = basicValid && extendedValid;
+                    // Authoritative validity uses the SAME methods the loader uses, so the Test
+                    // result can never diverge from automatic selection. The per-criterion booleans
+                    // above (ageOk, pointsOk, ...) remain for the detailed display only.
+                    bool isValid = useExtendedSearch
+                        ? model.IsValidForTargetExtended(
+                            testDec, tolerance, minLines, maxAgeDays, minPoints,
+                            checkAppmVersion, requiredAppmVersion,
+                            checkMountType, requiredMountType,
+                            checkMountFirmware, requiredMountFirmware,
+                            checkUserName, requiredUserName,
+                            checkSiteLocation, requiredSiteLocation,
+                            checkTelescopeDesc, requiredTelescopeDesc,
+                            checkSiteLatitude, requiredSiteLatitude, siteLatTolerance,
+                            checkSiteElevation, requiredSiteElevation, siteElevTolerance)
+                        : model.IsValidForTarget(testDec, tolerance, minLines, maxAgeDays, minPoints);
 
                     if (verbose)
                     {
