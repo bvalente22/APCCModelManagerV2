@@ -57,10 +57,10 @@ The plugin analyzes your target's position and automatically selects the most ap
 [assembly: AssemblyMetadata("LicenseURL", "https://www.mozilla.org/en-US/MPL/2.0/")]
 
 // Repository
-[assembly: AssemblyMetadata("Repository", "https://github.com/bvalente22/APCCModelManager")]
+[assembly: AssemblyMetadata("Repository", "https://github.com/bvalente22/APCCModelManagerV2")]
 
 // Homepage
-[assembly: AssemblyMetadata("Homepage", "https://github.com/bvalente22/APCCModelManager")]
+[assembly: AssemblyMetadata("Homepage", "https://github.com/bvalente22/APCCModelManagerV2")]
 
 // Tags for searching
 [assembly: AssemblyMetadata("Tags", "astro-physics,apcc,pointing,model,mount")]
