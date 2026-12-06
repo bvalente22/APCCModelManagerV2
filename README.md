@@ -105,10 +105,11 @@ dotnet test APCCModelManagerV2/Tests/APCCModelManagerV2.Tests.csproj
 
 - `APCCModelManagerV2/` — Visual Studio solution + plugin project
 - `APCCModelManagerV2/Tests/` — unit tests for the matching logic
-- `Current Release Version/` — packaged release `.zip`s
+- `Current Release Version/` — the packaged public release `.zip`s
+- `dist/` — the latest locally built plugin `.zip` (not tracked in git)
+- `Archive/` — older builds, test packages and source snapshots (not tracked in git)
 - `Release Notes.txt` — changelog
 - `BACKLOG.md` — planned / possible future work
-- `AP Model Manager Previous Versions/` — historical build backups (not tracked in git)
 
 `main` is kept at the latest shipped release (tagged `vMAJOR.MINOR.PATCH.BUILD`); development
 happens on feature branches.
