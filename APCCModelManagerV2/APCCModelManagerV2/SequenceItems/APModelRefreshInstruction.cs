@@ -459,6 +459,7 @@ namespace APCCModelManagerV2.SequenceItems
         public bool Validate()
         {
             var issues = new List<string>();
+            bool childrenValid = true;
 
             // Validate child instructions
             if (Instructions != null)
@@ -470,11 +471,19 @@ namespace APCCModelManagerV2.SequenceItems
                 
                 foreach (var item in Instructions.Items)
                 {
-                    if (item is IValidatable val)
+                    // Validate every child so its own issue badge updates; only enabled
+                    // children count against this container.
+                    if (item is IValidatable val && !val.Validate()
+                        && item.Status != NINA.Core.Enum.SequenceEntityStatus.DISABLED)
                     {
-                        val.Validate();
+                        childrenValid = false;
                     }
                 }
+            }
+
+            if (!childrenValid)
+            {
+                issues.Add("One or more contained instructions have issues");
             }
 
             // Check if default all-sky model is configured

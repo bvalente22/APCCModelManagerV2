@@ -114,15 +114,12 @@ namespace APCCModelManagerV2.SequenceItems
 
                 Logger.Info($"Default All-Sky Model set to: {currentModelPath}");
 
-                // Show message box if debug mode is enabled
+                // Show a notification if debug mode is enabled
                 bool debugMode = Properties.Settings.Default.DebugMode;
                 if (debugMode)
                 {
-                    System.Windows.MessageBox.Show(
-                        $"Default All-Sky Model set to:\n\n{currentModelPath}", 
-                        "AP Set Default AllSky Model", 
-                        System.Windows.MessageBoxButton.OK, 
-                        System.Windows.MessageBoxImage.Information);
+                    // Non-blocking, so debug mode never holds up an unattended sequence
+                    NINA.Core.Utility.Notification.Notification.ShowInformation($"AP Set Default AllSky Model: Default All-Sky Model set to {currentModelPath}");
                 }
 
                 progress?.Report(new ApplicationStatus 

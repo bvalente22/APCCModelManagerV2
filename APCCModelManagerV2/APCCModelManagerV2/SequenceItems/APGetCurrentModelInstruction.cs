@@ -103,15 +103,12 @@ namespace APCCModelManagerV2.SequenceItems
 
                 Logger.Info($"Current model retrieved and stored: {currentModelPath}");
 
-                // Show message box if debug mode is enabled
+                // Show a notification if debug mode is enabled
                 bool debugMode = Properties.Settings.Default.DebugMode;
                 if (debugMode)
                 {
-                    System.Windows.MessageBox.Show(
-                        $"Current model:\n\n{currentModelPath}", 
-                        "AP Get Current Model", 
-                        System.Windows.MessageBoxButton.OK, 
-                        System.Windows.MessageBoxImage.Information);
+                    // Non-blocking, so debug mode never holds up an unattended sequence
+                    NINA.Core.Utility.Notification.Notification.ShowInformation($"AP Get Current Model: {currentModelPath}");
                 }
 
                 progress?.Report(new ApplicationStatus 

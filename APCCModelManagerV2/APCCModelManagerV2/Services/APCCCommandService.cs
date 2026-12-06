@@ -34,11 +34,11 @@ namespace APCCModelManagerV2.Services
                     return null;
                 }
 
-                Logger.Info("═══════════════════════════════════════════════════════");
-                Logger.Info("APCCCommandService: GET CURRENT MODEL");
-                Logger.Info($"  Mount: {telescopeInfo.Name}");
-                Logger.Info($"  Driver: {telescopeInfo.DriverInfo}");
-                Logger.Info("  Sending command: ZZ03");
+                Logger.Debug("═══════════════════════════════════════════════════════");
+                Logger.Debug("APCCCommandService: GET CURRENT MODEL");
+                Logger.Debug($"  Mount: {telescopeInfo.Name}");
+                Logger.Debug($"  Driver: {telescopeInfo.DriverInfo}");
+                Logger.Debug("  Sending command: ZZ03");
                 
                 string command = "ZZ03";
                 
@@ -46,7 +46,7 @@ namespace APCCModelManagerV2.Services
                 {
                     try
                     {
-                        Logger.Info($"  Calling TelescopeMediator.SendCommandString(\"{command}\")...");
+                        Logger.Debug($"  Calling TelescopeMediator.SendCommandString(\"{command}\")...");
                         var result = _telescopeMediator.SendCommandString(command);
                         return result;
                     }
@@ -57,31 +57,31 @@ namespace APCCModelManagerV2.Services
                     }
                 }, ct);
 
-                Logger.Info($"  Response received: [{response ?? "NULL"}]");
-                Logger.Info($"  Response length: {response?.Length ?? 0} characters");
+                Logger.Debug($"  Response received: [{response ?? "NULL"}]");
+                Logger.Debug($"  Response length: {response?.Length ?? 0} characters");
 
                 if (string.IsNullOrWhiteSpace(response))
                 {
                     Logger.Warning("  APCC returned empty/null response");
-                    Logger.Info("═══════════════════════════════════════════════════════");
+                    Logger.Debug("═══════════════════════════════════════════════════════");
                     return null;
                 }
 
                 string trimmedResponse = response.Trim();
-                Logger.Info($"  Trimmed response: [{trimmedResponse}]");
-                Logger.Info($"  SUCCESS: Retrieved current model path");
-                Logger.Info("═══════════════════════════════════════════════════════");
+                Logger.Debug($"  Trimmed response: [{trimmedResponse}]");
+                Logger.Info($"APCCCommandService: Current model: {trimmedResponse}");
+                Logger.Debug("═══════════════════════════════════════════════════════");
                 
                 return trimmedResponse;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Logger.Error("═══════════════════════════════════════════════════════");
+                Logger.Debug("═══════════════════════════════════════════════════════");
                 Logger.Error($"APCCCommandService: Error getting current model");
                 Logger.Error($"  Exception: {ex.GetType().Name}");
                 Logger.Error($"  Message: {ex.Message}");
                 Logger.Error($"  Stack: {ex.StackTrace}");
-                Logger.Error("═══════════════════════════════════════════════════════");
+                Logger.Debug("═══════════════════════════════════════════════════════");
                 return null;
             }
         }
@@ -117,22 +117,22 @@ namespace APCCModelManagerV2.Services
                     return (false, $"Model file not found: {modelFilePath}");
                 }
 
-                Logger.Info("═══════════════════════════════════════════════════════");
-                Logger.Info("APCCCommandService: LOAD POINTING MODEL");
-                Logger.Info($"  Mount: {telescopeInfo.Name}");
-                Logger.Info($"  Driver: {telescopeInfo.DriverInfo}");
-                Logger.Info($"  Model file: {modelFilePath}");
-                Logger.Info($"  File exists: {System.IO.File.Exists(modelFilePath)}");
-                Logger.Info($"  Debug mode: {debugMode}");
+                Logger.Debug("═══════════════════════════════════════════════════════");
+                Logger.Debug("APCCCommandService: LOAD POINTING MODEL");
+                Logger.Debug($"  Mount: {telescopeInfo.Name}");
+                Logger.Debug($"  Driver: {telescopeInfo.DriverInfo}");
+                Logger.Debug($"  Model file: {modelFilePath}");
+                Logger.Debug($"  File exists: {System.IO.File.Exists(modelFilePath)}");
+                Logger.Debug($"  Debug mode: {debugMode}");
                 
                 string command = $"ZZ03,{modelFilePath}";
-                Logger.Info($"  Sending command: {command}");
+                Logger.Debug($"  Sending command: {command}");
                 
                 string response = await Task.Run(() => 
                 {
                     try
                     {
-                        Logger.Info($"  Calling TelescopeMediator.SendCommandString...");
+                        Logger.Debug($"  Calling TelescopeMediator.SendCommandString...");
                         var result = _telescopeMediator.SendCommandString(command);
                         return result;
                     }
@@ -143,34 +143,31 @@ namespace APCCModelManagerV2.Services
                     }
                 }, ct);
 
-                Logger.Info($"  Response received: [{response ?? "NULL"}]");
-                Logger.Info($"  Response length: {response?.Length ?? 0} characters");
+                Logger.Debug($"  Response received: [{response ?? "NULL"}]");
+                Logger.Debug($"  Response length: {response?.Length ?? 0} characters");
 
                 if (string.IsNullOrWhiteSpace(response))
                 {
                     Logger.Warning("  APCC returned empty/null response");
-                    Logger.Info("═══════════════════════════════════════════════════════");
+                    Logger.Debug("═══════════════════════════════════════════════════════");
                     return (false, "APCC returned empty response");
                 }
 
                 string trimmedResponse = response.Trim();
-                Logger.Info($"  Trimmed response: [{trimmedResponse}]");
+                Logger.Debug($"  Trimmed response: [{trimmedResponse}]");
 
                 // Check if response is "1" for success
                 // Per ASCOM spec: "1" = success, all other values = error
                 if (trimmedResponse == "1")
                 {
-                    Logger.Info($"  SUCCESS: Model loaded successfully");
-                    Logger.Info("═══════════════════════════════════════════════════════");
+                    Logger.Info($"APCCCommandService: Model loaded: {modelFilePath}");
+                    Logger.Debug("═══════════════════════════════════════════════════════");
                     
-                    // Show message box if debug mode is enabled
+                    // Show a notification if debug mode is enabled
                     if (debugMode)
                     {
-                        System.Windows.MessageBox.Show(
-                            $"Model loaded successfully:\n\n{System.IO.Path.GetFileName(modelFilePath)}", 
-                            "AP Load Model", 
-                            System.Windows.MessageBoxButton.OK, 
-                            System.Windows.MessageBoxImage.Information);
+                        // Non-blocking, so debug mode never holds up an unattended sequence
+                        NINA.Core.Utility.Notification.Notification.ShowInformation($"AP Load Model: loaded {System.IO.Path.GetFileName(modelFilePath)}");
                     }
                     
                     return (true, "Model loaded successfully");
@@ -181,18 +178,18 @@ namespace APCCModelManagerV2.Services
                     string errorMessage = GetLoadModelErrorMessage(trimmedResponse, modelFilePath);
                     
                     Logger.Warning($"  FAILED: {errorMessage}");
-                    Logger.Info("═══════════════════════════════════════════════════════");
+                    Logger.Debug("═══════════════════════════════════════════════════════");
                     return (false, errorMessage);
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Logger.Error("═══════════════════════════════════════════════════════");
+                Logger.Debug("═══════════════════════════════════════════════════════");
                 Logger.Error($"APCCCommandService: Error loading model");
                 Logger.Error($"  Exception: {ex.GetType().Name}");
                 Logger.Error($"  Message: {ex.Message}");
                 Logger.Error($"  Stack: {ex.StackTrace}");
-                Logger.Error("═══════════════════════════════════════════════════════");
+                Logger.Debug("═══════════════════════════════════════════════════════");
                 return (false, $"Error: {ex.Message}");
             }
         }
@@ -262,10 +259,10 @@ namespace APCCModelManagerV2.Services
                     return null;
                 }
 
-                Logger.Info("═══════════════════════════════════════════════════════");
-                Logger.Info("APCCCommandService: GET HORIZON LIMITS STATUS");
-                Logger.Info($"  Mount: {telescopeInfo.Name}");
-                Logger.Info("  Sending command: *HORIZONLIMITS");
+                Logger.Debug("═══════════════════════════════════════════════════════");
+                Logger.Debug("APCCCommandService: GET HORIZON LIMITS STATUS");
+                Logger.Debug($"  Mount: {telescopeInfo.Name}");
+                Logger.Debug("  Sending command: *HORIZONLIMITS");
                 
                 string command = "*HORIZONLIMITS";
                 
@@ -273,7 +270,7 @@ namespace APCCModelManagerV2.Services
                 {
                     try
                     {
-                        Logger.Info($"  Calling TelescopeMediator.SendCommandString(\"{command}\")...");
+                        Logger.Debug($"  Calling TelescopeMediator.SendCommandString(\"{command}\")...");
                         var result = _telescopeMediator.SendCommandString(command);
                         return result;
                     }
@@ -284,17 +281,17 @@ namespace APCCModelManagerV2.Services
                     }
                 }, ct);
 
-                Logger.Info($"  Response received: [{response ?? "NULL"}]");
+                Logger.Debug($"  Response received: [{response ?? "NULL"}]");
 
                 if (string.IsNullOrWhiteSpace(response))
                 {
                     Logger.Warning("  APCC returned empty/null response");
-                    Logger.Info("═══════════════════════════════════════════════════════");
+                    Logger.Debug("═══════════════════════════════════════════════════════");
                     return null;
                 }
 
                 string trimmedResponse = response.Trim();
-                Logger.Info($"  Trimmed response: [{trimmedResponse}]");
+                Logger.Debug($"  Trimmed response: [{trimmedResponse}]");
 
                 // Parse result - the response is comma-separated with status as second value
                 // e.g., "value,1" where 1=enabled, 0=disabled
@@ -302,31 +299,31 @@ namespace APCCModelManagerV2.Services
                 if (parts.Length >= 2)
                 {
                     bool isEnabled = parts[1].Trim() == "1";
-                    Logger.Info($"  Horizon limits status: {(isEnabled ? "ENABLED" : "DISABLED")}");
-                    Logger.Info("═══════════════════════════════════════════════════════");
+                    Logger.Info($"APCCCommandService: Horizon limits {(isEnabled ? "enabled" : "disabled")}");
+                    Logger.Debug("═══════════════════════════════════════════════════════");
                     return isEnabled;
                 }
                 else if (trimmedResponse == "1" || trimmedResponse == "0")
                 {
                     // Simple response format
                     bool isEnabled = trimmedResponse == "1";
-                    Logger.Info($"  Horizon limits status: {(isEnabled ? "ENABLED" : "DISABLED")}");
-                    Logger.Info("═══════════════════════════════════════════════════════");
+                    Logger.Info($"APCCCommandService: Horizon limits {(isEnabled ? "enabled" : "disabled")}");
+                    Logger.Debug("═══════════════════════════════════════════════════════");
                     return isEnabled;
                 }
 
                 Logger.Warning($"  Could not parse response: {trimmedResponse}");
-                Logger.Info("═══════════════════════════════════════════════════════");
+                Logger.Debug("═══════════════════════════════════════════════════════");
                 return null;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Logger.Error("═══════════════════════════════════════════════════════");
+                Logger.Debug("═══════════════════════════════════════════════════════");
                 Logger.Error($"APCCCommandService: Error getting horizon limits status");
                 Logger.Error($"  Exception: {ex.GetType().Name}");
                 Logger.Error($"  Message: {ex.Message}");
                 Logger.Error($"  Stack: {ex.StackTrace}");
-                Logger.Error("═══════════════════════════════════════════════════════");
+                Logger.Debug("═══════════════════════════════════════════════════════");
                 return null;
             }
         }
@@ -346,21 +343,21 @@ namespace APCCModelManagerV2.Services
                     return (false, "Telescope not connected");
                 }
 
-                Logger.Info("═══════════════════════════════════════════════════════");
-                Logger.Info($"APCCCommandService: SET {optionName.ToUpper()}");
-                Logger.Info($"  Mount: {telescopeInfo.Name}");
-                Logger.Info($"  Option: {optionName}");
-                Logger.Info($"  Value: {value} ({(value == 1 ? "Enabled" : "Disabled")})");
-                Logger.Info($"  Debug mode: {debugMode}");
+                Logger.Debug("═══════════════════════════════════════════════════════");
+                Logger.Debug($"APCCCommandService: SET {optionName.ToUpper()}");
+                Logger.Debug($"  Mount: {telescopeInfo.Name}");
+                Logger.Debug($"  Option: {optionName}");
+                Logger.Debug($"  Value: {value} ({(value == 1 ? "Enabled" : "Disabled")})");
+                Logger.Debug($"  Debug mode: {debugMode}");
                 
                 string command = $"{baseCommand},{value}";
-                Logger.Info($"  Sending command: {command}");
+                Logger.Debug($"  Sending command: {command}");
                 
                 string response = await Task.Run(() => 
                 {
                     try
                     {
-                        Logger.Info($"  Calling TelescopeMediator.SendCommandString...");
+                        Logger.Debug($"  Calling TelescopeMediator.SendCommandString...");
                         var result = _telescopeMediator.SendCommandString(command);
                         return result;
                     }
@@ -371,17 +368,17 @@ namespace APCCModelManagerV2.Services
                     }
                 }, ct);
 
-                Logger.Info($"  Response received: [{response ?? "NULL"}]");
+                Logger.Debug($"  Response received: [{response ?? "NULL"}]");
 
                 if (string.IsNullOrWhiteSpace(response))
                 {
                     Logger.Warning($"  APCC returned empty/null response");
-                    Logger.Info("═══════════════════════════════════════════════════════");
+                    Logger.Debug("═══════════════════════════════════════════════════════");
                     return (false, "APCC returned empty response");
                 }
 
                 string trimmedResponse = response.Trim();
-                Logger.Info($"  Trimmed response: [{trimmedResponse}]");
+                Logger.Debug($"  Trimmed response: [{trimmedResponse}]");
 
                 // Check if response indicates success
                 // Standard commands return "1" for success
@@ -390,17 +387,14 @@ namespace APCCModelManagerV2.Services
                 
                 if (isSuccess)
                 {
-                    Logger.Info($"  SUCCESS: {optionName} {(value == 1 ? "enabled" : "disabled")}");
-                    Logger.Info("═══════════════════════════════════════════════════════");
+                    Logger.Info($"APCCCommandService: {optionName} {(value == 1 ? "enabled" : "disabled")}");
+                    Logger.Debug("═══════════════════════════════════════════════════════");
                     
-                    // Show message box if debug mode is enabled
+                    // Show a notification if debug mode is enabled
                     if (debugMode)
                     {
-                        System.Windows.MessageBox.Show(
-                            $"{optionName} {(value == 1 ? "enabled" : "disabled")} successfully", 
-                            "AP Set Model Options", 
-                            System.Windows.MessageBoxButton.OK, 
-                            System.Windows.MessageBoxImage.Information);
+                        // Non-blocking, so debug mode never holds up an unattended sequence
+                        NINA.Core.Utility.Notification.Notification.ShowInformation($"AP Set Model Options: {optionName} {(value == 1 ? "enabled" : "disabled")} successfully");
                     }
                     
                     return (true, $"{optionName} {(value == 1 ? "enabled" : "disabled")}");
@@ -411,60 +405,19 @@ namespace APCCModelManagerV2.Services
                     string errorMessage = GetModelOptionErrorMessage(trimmedResponse, optionName, baseCommand, value);
                     
                     Logger.Warning($"  FAILED: {errorMessage}");
-                    Logger.Info("═══════════════════════════════════════════════════════");
+                    Logger.Debug("═══════════════════════════════════════════════════════");
                     return (false, errorMessage);
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Logger.Error("═══════════════════════════════════════════════════════");
+                Logger.Debug("═══════════════════════════════════════════════════════");
                 Logger.Error($"APCCCommandService: Error setting {optionName}");
                 Logger.Error($"  Exception: {ex.GetType().Name}");
                 Logger.Error($"  Message: {ex.Message}");
                 Logger.Error($"  Stack: {ex.StackTrace}");
-                Logger.Error("═══════════════════════════════════════════════════════");
+                Logger.Debug("═══════════════════════════════════════════════════════");
                 return (false, $"Error: {ex.Message}");
-            }
-        }
-
-        /// <summary>
-        /// Verifies that the telescope is connected and is an AP mount with APCC
-        /// </summary>
-        /// <returns>True if compatible, false otherwise</returns>
-        public bool VerifyAPCCCompatibility()
-        {
-            try
-            {
-                var telescopeInfo = _telescopeMediator.GetInfo();
-                
-                if (!telescopeInfo.Connected)
-                {
-                    Logger.Info("APCCCommandService: Telescope not connected");
-                    return false;
-                }
-
-                string driverName = telescopeInfo.DriverInfo?.ToLower() ?? "";
-                
-                // Check if it's an Astro-Physics driver
-                bool isAPDriver = driverName.Contains("astro-physics") || 
-                                  driverName.Contains("astrophysics") ||
-                                  driverName.Contains("ap v2");
-
-                if (!isAPDriver)
-                {
-                    Logger.Warning($"APCCCommandService: Connected telescope does not appear to be an AP mount: {telescopeInfo.DriverInfo}");
-                }
-                else
-                {
-                    Logger.Info($"APCCCommandService: AP mount detected: {telescopeInfo.DriverInfo}");
-                }
-
-                return isAPDriver;
-            }
-            catch (Exception ex)
-            {
-                Logger.Error($"APCCCommandService: Error verifying APCC compatibility: {ex.Message}");
-                return false;
             }
         }
 

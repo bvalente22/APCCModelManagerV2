@@ -39,7 +39,7 @@ namespace APCCModelManagerV2
             
             if (ModelExpirationDays == 0)
             {
-                ModelExpirationDays = 90;
+                ModelExpirationDays = 365;
             }
 
             if (TargetDecTolerance == 0)

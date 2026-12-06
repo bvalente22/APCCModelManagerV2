@@ -686,9 +686,12 @@ namespace APCCModelManagerV2.SequenceItems
 
         public IList<string> Issues { get; set; } = new List<string>();
 
+        private static string _nonApMountWarnedFor;
+
         public bool Validate()
         {
             var issues = new List<string>();
+            bool childrenValid = true;
 
             // Validate child instructions
             if (Instructions != null)
@@ -700,11 +703,20 @@ namespace APCCModelManagerV2.SequenceItems
                 
                 foreach (var item in Instructions.Items)
                 {
-                    if (item is IValidatable val)
+                    // Validate every child so its own issue badge updates; only enabled
+                    // children count against this container.
+                    if (item is IValidatable val && !val.Validate()
+                        && item.Status != NINA.Core.Enum.SequenceEntityStatus.DISABLED)
                     {
-                        val.Validate();
+                        childrenValid = false;
                     }
                 }
+            }
+
+            // In "Disabled (Skip)" mode the contained instructions never run, so they don't count
+            if (!childrenValid && SelectionMode != ModelSelectionMode.Disabled)
+            {
+                issues.Add("One or more contained instructions have issues");
             }
 
             // Disabled mode and Skip to Instructions mode always validate
@@ -712,7 +724,7 @@ namespace APCCModelManagerV2.SequenceItems
             {
                 Issues = issues;
                 RaisePropertyChanged(nameof(Issues));
-                return true;
+                return issues.Count == 0;
             }
 
             // Check telescope connection
@@ -733,9 +745,11 @@ namespace APCCModelManagerV2.SequenceItems
                                  mountName.Contains("astro-physics") ||
                                  mountName.Contains("astrophysics");
                 
-                if (!isApMount)
+                // Validate() runs repeatedly, so warn only once per connected mount
+                if (!isApMount && _nonApMountWarnedFor != telescopeInfo.Name)
                 {
-                    Logger.Warning("LoadAPModelInstruction: Connected mount may not be an Astro-Physics mount");
+                    _nonApMountWarnedFor = telescopeInfo.Name;
+                    Logger.Warning($"LoadAPModelInstruction: Connected mount '{telescopeInfo.Name}' may not be an Astro-Physics mount");
                 }
             }
 

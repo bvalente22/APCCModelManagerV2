@@ -18,6 +18,16 @@ namespace APCCModelManagerV2.Models
         private ConcurrentDictionary<string, PointingModel> _models = new ConcurrentDictionary<string, PointingModel>();
         private FileSystemWatcher _watcher;
         private Timer _pollingTimer;
+
+        // Folder changes (watcher events, or files the poll sees still being written) only
+        // schedule a refresh; it runs once the folder has been quiet for SettleDelay, so a .pnt
+        // that APPM is still writing is never parsed half-finished.
+        private Timer _settleTimer;
+        private string _pendingChangeReason = "";
+        private DateTime _firstPendingChange = DateTime.MinValue;
+        private static readonly TimeSpan SettleDelay = TimeSpan.FromSeconds(5);
+        // Upper bound on waiting, e.g. if a file carries a future timestamp from another PC.
+        private static readonly TimeSpan MaxSettleWait = TimeSpan.FromSeconds(60);
         private string _basePath;
         private bool _disposed;
         private DateTime _lastFolderCheck = DateTime.MinValue;
@@ -105,6 +115,7 @@ namespace APCCModelManagerV2.Models
         {
             lock (_refreshLock)
             {
+            if (_disposed) return;
             _basePath = basePath;
             _filesScanned = 0;
             _lastScanTime = DateTime.Now;
@@ -503,7 +514,7 @@ namespace APCCModelManagerV2.Models
         /// </summary>
         private void SetupFileWatcher(string basePath)
         {
-            if (!Directory.Exists(basePath))
+            if (_disposed || !Directory.Exists(basePath))
                 return;
 
             try
@@ -518,8 +529,10 @@ namespace APCCModelManagerV2.Models
                     NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.CreationTime
                 };
 
-                _watcher.Created += OnFileCreated;
-                _watcher.Deleted += OnFileDeleted;
+                _watcher.Created += OnFileChanged;
+                _watcher.Changed += OnFileChanged;
+                _watcher.Deleted += OnFileChanged;
+                _watcher.Renamed += OnFileChanged;
                 _watcher.EnableRaisingEvents = true;
 
                 Logger.Info($"ModelDatabase: FileSystemWatcher enabled for {basePath}");
@@ -619,13 +632,16 @@ namespace APCCModelManagerV2.Models
 
                 if (needsRefresh)
                 {
-                    Logger.Info("ModelDatabase: Polling triggered database refresh");
-                    _lastAutoScanStatus = $"Auto-refresh: {changeReason}";
-                    int expirationDays = Properties.Settings.Default.ModelExpirationDays;
-                    RefreshDatabase(_basePath, expirationDays);
-                    
-                    // Raise event to notify UI
-                    DatabaseRefreshed?.Invoke(this, EventArgs.Empty);
+                    if (IsFolderSettled())
+                    {
+                        Logger.Info("ModelDatabase: Polling triggered database refresh");
+                        AutoRefresh(changeReason);
+                    }
+                    else
+                    {
+                        // A file is still being written; refresh once it has settled.
+                        ScheduleSettledRefresh(changeReason);
+                    }
                 }
                 else
                 {
@@ -639,65 +655,89 @@ namespace APCCModelManagerV2.Models
             }
         }
 
-        private void OnFileCreated(object sender, FileSystemEventArgs e)
+        /// <summary>
+        /// Watcher event (created / changed / deleted / renamed): never parses the file here,
+        /// only (re)schedules a full refresh for when the folder has been quiet for SettleDelay.
+        /// </summary>
+        private void OnFileChanged(object sender, FileSystemEventArgs e)
         {
-            Logger.Info($"ModelDatabase: New model detected: {e.Name}");
-            
-            // Small delay to allow file to finish writing
-            System.Threading.Thread.Sleep(500);
-            
-            try
-            {
-                int expirationDays = Properties.Settings.Default.ModelExpirationDays;
-                var model = ParsePntFile(e.FullPath, expirationDays);
-                if (model != null)
-                {
-                    _models[e.FullPath] = model;
-                    Logger.Info($"ModelDatabase: Added {model.FileName} ({model.TotalPoints} points)");
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.Warning($"ModelDatabase: Failed to add new model {e.Name}: {ex.Message}");
-            }
-        }
-
-        private void OnFileDeleted(object sender, FileSystemEventArgs e)
-        {
-            Logger.Info($"ModelDatabase: Model deleted: {e.Name}");
-            _models.TryRemove(e.FullPath, out _);
+            Logger.Debug($"ModelDatabase: Folder change detected ({e.ChangeType}): {e.Name}");
+            ScheduleSettledRefresh($"{e.ChangeType}: {e.Name}");
         }
 
         /// <summary>
-        /// Find the best model for a given target position (legacy method)
+        /// Starts (or restarts) the settle timer. Each new change pushes the refresh out again.
         /// </summary>
-        public PointingModel FindBestModel(double targetDeclination, double minHA, double maxHA, bool excludeExpired = true)
+        private void ScheduleSettledRefresh(string reason)
         {
-            var candidates = _models.Values.AsEnumerable();
-
-            if (excludeExpired)
+            lock (_refreshLock)
             {
-                candidates = candidates.Where(m => !m.IsExpired);
+                if (_disposed) return;
+                _pendingChangeReason = reason;
+                if (_firstPendingChange == DateTime.MinValue)
+                {
+                    _firstPendingChange = DateTime.Now;
+                }
+                if (_settleTimer == null)
+                {
+                    _settleTimer = new Timer(OnSettleTimerElapsed, null, SettleDelay, Timeout.InfiniteTimeSpan);
+                }
+                else
+                {
+                    _settleTimer.Change(SettleDelay, Timeout.InfiniteTimeSpan);
+                }
+            }
+        }
+
+        private void OnSettleTimerElapsed(object state)
+        {
+            if (_disposed || string.IsNullOrEmpty(_basePath))
+                return;
+
+            bool waitedTooLong = DateTime.Now - _firstPendingChange > MaxSettleWait;
+            if (!IsFolderSettled() && !waitedTooLong)
+            {
+                ScheduleSettledRefresh(_pendingChangeReason);
+                return;
             }
 
-            // Find models that cover the required declination range
-            candidates = candidates.Where(m => m.CoversDeclinationRange(targetDeclination, 1.0));
+            string reason = _pendingChangeReason;
+            _firstPendingChange = DateTime.MinValue;
+            Logger.Info($"ModelDatabase: Folder settled, refreshing database ({reason})");
+            AutoRefresh(reason);
+        }
 
-            // Prefer models that also cover the hour angle range
-            var modelsWithHA = candidates.Where(m => m.CoversHourAngleRange(minHA, maxHA)).ToList();
-            if (modelsWithHA.Any())
+        /// <summary>
+        /// True when no .pnt file in the folder was written to within the last SettleDelay.
+        /// </summary>
+        private bool IsFolderSettled()
+        {
+            try
             {
-                return modelsWithHA.OrderByDescending(m => m.DateCreated).First();
+                var cutoff = DateTime.Now - SettleDelay;
+                return Directory.GetFiles(_basePath, "*.pnt", PntEnumOptions)
+                    .All(f => File.GetLastWriteTime(f) <= cutoff);
             }
-
-            // If no model covers HA, just return most recent that covers declination
-            var modelsWithDec = candidates.ToList();
-            if (modelsWithDec.Any())
+            catch (Exception ex)
             {
-                return modelsWithDec.OrderByDescending(m => m.DateCreated).First();
+                Logger.Debug($"ModelDatabase: Could not check folder activity: {ex.Message}");
+                return true;
             }
+        }
 
-            return null;
+        private void AutoRefresh(string reason)
+        {
+            try
+            {
+                _lastAutoScanStatus = $"Auto-refresh: {reason}";
+                RefreshDatabase(_basePath, Properties.Settings.Default.ModelExpirationDays);
+                DatabaseRefreshed?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception ex)
+            {
+                _lastAutoScanStatus = $"Error: {ex.Message}";
+                Logger.Warning($"ModelDatabase: Automatic refresh failed: {ex.Message}");
+            }
         }
 
         /// <summary>
@@ -711,8 +751,14 @@ namespace APCCModelManagerV2.Models
 
         public void Dispose()
         {
-            if (_disposed) return;
-            _disposed = true;
+            lock (_refreshLock)
+            {
+                if (_disposed) return;
+                _disposed = true;
+            }
+
+            _settleTimer?.Dispose();
+            _settleTimer = null;
 
             if (_pollingTimer != null)
             {
