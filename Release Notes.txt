@@ -29,3 +29,12 @@
 - "may not be an Astro-Physics mount" warning is logged once instead of repeatedly
 - model expiration falls back to the documented 365 days
 - removed unused code; the release zip no longer includes the unused .dll.config
+2.1.0.0 - 12/6 (internal cleanup - sequences saved with 2.0.0.0.27 load unchanged)
+- AP Load Model and AP Load Model Simple now share one implementation, so both always pick and load models the same way
+- options "Test Match" now names exactly the model the Load Model instructions would pick
+- AP Load Model: an error from an instruction inside it no longer makes those instructions run a second time
+- AP Get Current Model, AP Set Default All-Sky Model and AP Set Model Options now show their issues (e.g. mount not connected) like the other instructions
+- AP Set Load Model Mode: the manual-mode option buttons of two such instructions no longer affect each other
+- the "Check" result clears when the mode or the target changes; the default all-sky path display updates after Select
+- options page: the model folder Browse button updates the folder box; typing a folder path no longer offers a rescan on every keystroke (it asks once you leave the box)
+- problems from instruction buttons are shown as NINA notifications instead of pop-ups

@@ -2,21 +2,6 @@
 
 Candidates, not commitments. Grouped by the phase they're planned for.
 
-## Phase: v2.1 — structural cleanup
-- **De‑duplicate `LoadAPModelInstruction` and `LoadAPModelSimpleInstruction`.** The two
-  instructions repeat ~600 lines of near‑identical selection‑mode and load logic; a shared
-  helper ("resolve model path for the selected mode" + "load via service") means fixes land
-  once instead of twice. Do this first.
-- **CommunityToolkit.Mvvm `[RelayCommand]`** to replace the `async void` click handlers that
-  walk the visual tree to find their instruction (`button.DataContext` already is the
-  instruction). Needs `<PackageReference Include="CommunityToolkit.Mvvm" ExcludeAssets="runtime" />`
-  (NINA's packages exclude analyzers) and `partial` classes.
-- **Move `Options.xaml.cs` toward MVVM.** It locates controls by name via `VisualTreeHelper`
-  and pushes text imperatively (~1300 lines of code‑behind). Do incrementally, e.g. the
-  database‑status panel first.
-- **Collapse settings/combo boilerplate** — ~30 settings properties and 8 near‑identical
-  ComboBox `SelectionChanged` handlers could be reduced with a generic helper.
-
 ## Phase: later — distribution & profiles
 - **Official NINA plugin listing.** Submit to NINA's plugin repository. Generate `manifest.json`
   from the built DLL with NINA's `CreateManifest.ps1` (so it can't drift from `AssemblyInfo.cs`),
@@ -38,6 +23,12 @@ Candidates, not commitments. Grouped by the phase they're planned for.
   existing sequence files.
 
 ## Done (for reference)
+- ✅ v2.1.0.0 structural cleanup: Load Model / Load Model Simple share
+  `LoadAPModelInstructionBase`; one ranking rule (`MatchCriteria`) for instructions, Check
+  buttons and Test Match; every editor button is a command (CommunityToolkit `RelayCommand`)
+  — no view code‑behind walks the visual tree; options page bound to `OptionsPageViewModel`
+  (code‑behind 1338 → 43 lines); settings properties collapsed to one‑liners; sequence JSON
+  unchanged
 - ✅ v2.0.0.27: folder changes trigger one refresh after the folder has been quiet for 5 s
   (a .pnt still being written by APPM is never parsed half‑finished); debug‑mode pop‑ups are
   non‑blocking NINA notifications; APCC command detail logged at Debug; containers report

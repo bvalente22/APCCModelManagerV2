@@ -11,7 +11,7 @@ load the best model for the current target — or fall back to a default — thr
 - **Author:** Brian Valente
 - **License:** [MPL‑2.0](https://www.mozilla.org/en-US/MPL/2.0/)
 - **NINA:** 3.0.0.9001 or newer
-- **Current release:** v2.0.0.0.27 — see [Release Notes.txt](Release%20Notes.txt)
+- **Current release:** v2.1.0.0 — see [Release Notes.txt](Release%20Notes.txt)
 
 ## Requirements
 
@@ -95,7 +95,8 @@ a GitHub Release through NINA's plugin manager.
 
 ## Tests
 
-A small xUnit project covers the pure matching logic in `PointingModel`:
+A small xUnit project covers the pure matching logic (`PointingModel`, `MatchCriteria`) and
+the options page Test Match report (`MatchReport`):
 
 ```powershell
 dotnet test APCCModelManagerV2/Tests/APCCModelManagerV2.Tests.csproj
