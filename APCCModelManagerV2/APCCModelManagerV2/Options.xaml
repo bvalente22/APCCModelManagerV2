@@ -74,14 +74,14 @@
                         </Grid.ColumnDefinitions>
                         
                         <TextBox Grid.Column="0"
-                                 Text="{Binding ModelBasePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 Text="{Binding ModelBasePath, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                  VerticalAlignment="Center"
                                  Margin="0,0,5,0"
                                  ToolTip="The folder path where APCC stores pointing model (.pnt) files. The plugin scans this folder to build the model database."/>
                         
                         <Button Grid.Column="1"
                                 Content="Browse..."
-                                Click="BrowseModelFolder_Click"
+                                Command="{Binding OptionsPage.BrowseModelFolderCommand}"
                                 Padding="10,5"
                                 MinWidth="80"
                                 ToolTip="Browse for the folder containing your pointing model files."/>
@@ -120,13 +120,11 @@
                     <Border BorderBrush="#555555" BorderThickness="1" Padding="10" Margin="0,0,0,10" CornerRadius="3">
                         <StackPanel Orientation="Vertical">
                             <TextBlock Text="Current Database Status" FontWeight="Bold" Margin="0,0,0,5"/>
-                            <TextBlock x:Name="DatabaseStatusText"
-                                       Text="Initializing..."
+                            <TextBlock Text="{Binding OptionsPage.DatabaseStatus}"
+                                       Foreground="{Binding OptionsPage.DatabaseStatusBrush}"
                                        FontSize="12"
-                                       Foreground="LightGreen"
                                        TextWrapping="Wrap"/>
-                            <TextBlock x:Name="DatabaseScanTimeText"
-                                       Text=""
+                            <TextBlock Text="{Binding OptionsPage.ScanTime}"
                                        FontSize="11"
                                        Foreground="Gray"
                                        Margin="0,2,0,0"/>
@@ -139,20 +137,17 @@
                             <TextBlock Text="Folder Monitor" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Status: " FontSize="11"/>
-                                <TextBlock x:Name="AutoScanStatusText"
-                                           Text="Monitoring folder for changes..."
-                                           FontSize="11"
-                                           Foreground="LightBlue"/>
+                                <TextBlock Text="{Binding OptionsPage.MonitorStatus}"
+                                           Foreground="{Binding OptionsPage.MonitorStatusBrush}"
+                                           FontSize="11"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                                 <TextBlock Text="Next check: " FontSize="11" Foreground="Gray"/>
-                                <TextBlock x:Name="CountdownText"
-                                           Text="--"
+                                <TextBlock Text="{Binding OptionsPage.Countdown}"
                                            FontSize="11"
                                            Foreground="Gray"/>
                             </StackPanel>
-                            <TextBlock x:Name="LastCheckText"
-                                       Text=""
+                            <TextBlock Text="{Binding OptionsPage.LastCheck}"
                                        FontSize="10"
                                        Foreground="Gray"
                                        FontStyle="Italic"
@@ -171,7 +166,7 @@
                     </Border>
                     
                     <Button Content="Refresh Now"
-                            Click="RefreshDatabase_Click"
+                            Command="{Binding OptionsPage.RefreshDatabaseCommand}"
                             Padding="10,5"
                             HorizontalAlignment="Left"
                             MinWidth="120"
@@ -201,7 +196,7 @@
                         
                         <Button Grid.Column="1"
                                 Content="Browse..."
-                                Click="BrowseDefaultAllSkyModel_Click"
+                                Command="{Binding OptionsPage.BrowseDefaultAllSkyCommand}"
                                 Padding="10,5"
                                 MinWidth="80"
                                 ToolTip="Browse for your default all-sky pointing model file."/>
@@ -309,7 +304,7 @@
                                            VerticalAlignment="Center"/>
                                 <Button Grid.Column="1"
                                         Content="Refresh Lists"
-                                        Click="RefreshExtendedCriteria_Click"
+                                        Command="{Binding OptionsPage.RefreshDatabaseCommand}"
                                         Padding="8,3"
                                         FontSize="11"
                                         ToolTip="Rescan model files to update the dropdown lists with available values."/>
@@ -336,10 +331,10 @@
                                            Text="APPM Version:" 
                                            VerticalAlignment="Center"/>
                                 <ComboBox Grid.Column="2"
-                                          x:Name="AppmVersionCombo"
+                                          ItemsSource="{Binding OptionsPage.AppmVersionPicker.Items}"
+                                          SelectedItem="{Binding OptionsPage.AppmVersionPicker.Selected, Mode=TwoWay}"
                                           MinWidth="110"
                                           Margin="0,0,5,0"
-                                          SelectionChanged="AppmVersionCombo_SelectionChanged"
                                           ToolTip="Select a value from existing models to copy it to the text field."/>
                                 <TextBox Grid.Column="3" 
                                          Text="{Binding RequiredAppmVersion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -363,10 +358,10 @@
                                            Text="Mount Type:" 
                                            VerticalAlignment="Center"/>
                                 <ComboBox Grid.Column="2"
-                                          x:Name="MountTypeCombo"
+                                          ItemsSource="{Binding OptionsPage.MountTypePicker.Items}"
+                                          SelectedItem="{Binding OptionsPage.MountTypePicker.Selected, Mode=TwoWay}"
                                           MinWidth="110"
                                           Margin="0,0,5,0"
-                                          SelectionChanged="MountTypeCombo_SelectionChanged"
                                           ToolTip="Select a value from existing models to copy it to the text field."/>
                                 <TextBox Grid.Column="3" 
                                          Text="{Binding RequiredMountType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -390,10 +385,10 @@
                                            Text="Mount Firmware:" 
                                            VerticalAlignment="Center"/>
                                 <ComboBox Grid.Column="2"
-                                          x:Name="MountFirmwareCombo"
+                                          ItemsSource="{Binding OptionsPage.MountFirmwarePicker.Items}"
+                                          SelectedItem="{Binding OptionsPage.MountFirmwarePicker.Selected, Mode=TwoWay}"
                                           MinWidth="110"
                                           Margin="0,0,5,0"
-                                          SelectionChanged="MountFirmwareCombo_SelectionChanged"
                                           ToolTip="Select a value from existing models to copy it to the text field."/>
                                 <TextBox Grid.Column="3" 
                                          Text="{Binding RequiredMountFirmware, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -417,10 +412,10 @@
                                            Text="User Name:" 
                                            VerticalAlignment="Center"/>
                                 <ComboBox Grid.Column="2"
-                                          x:Name="UserNameCombo"
+                                          ItemsSource="{Binding OptionsPage.UserNamePicker.Items}"
+                                          SelectedItem="{Binding OptionsPage.UserNamePicker.Selected, Mode=TwoWay}"
                                           MinWidth="110"
                                           Margin="0,0,5,0"
-                                          SelectionChanged="UserNameCombo_SelectionChanged"
                                           ToolTip="Select a value from existing models to copy it to the text field."/>
                                 <TextBox Grid.Column="3" 
                                          Text="{Binding RequiredUserName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -444,10 +439,10 @@
                                            Text="Site Location:" 
                                            VerticalAlignment="Center"/>
                                 <ComboBox Grid.Column="2"
-                                          x:Name="SiteLocationCombo"
+                                          ItemsSource="{Binding OptionsPage.SiteLocationPicker.Items}"
+                                          SelectedItem="{Binding OptionsPage.SiteLocationPicker.Selected, Mode=TwoWay}"
                                           MinWidth="110"
                                           Margin="0,0,5,0"
-                                          SelectionChanged="SiteLocationCombo_SelectionChanged"
                                           ToolTip="Select a value from existing models to copy it to the text field."/>
                                 <TextBox Grid.Column="3" 
                                          Text="{Binding RequiredSiteLocation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -471,10 +466,10 @@
                                            Text="Telescope Desc:" 
                                            VerticalAlignment="Center"/>
                                 <ComboBox Grid.Column="2"
-                                          x:Name="TelescopeDescCombo"
+                                          ItemsSource="{Binding OptionsPage.TelescopeDescPicker.Items}"
+                                          SelectedItem="{Binding OptionsPage.TelescopeDescPicker.Selected, Mode=TwoWay}"
                                           MinWidth="110"
                                           Margin="0,0,5,0"
-                                          SelectionChanged="TelescopeDescCombo_SelectionChanged"
                                           ToolTip="Select a value from existing models to copy it to the text field."/>
                                 <TextBox Grid.Column="3" 
                                          Text="{Binding RequiredTelescopeDesc, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -499,10 +494,10 @@
                                            Text="Site Latitude (°):" 
                                            VerticalAlignment="Center"/>
                                 <ComboBox Grid.Column="2"
-                                          x:Name="SiteLatitudeCombo"
+                                          ItemsSource="{Binding OptionsPage.SiteLatitudePicker.Items}"
+                                          SelectedItem="{Binding OptionsPage.SiteLatitudePicker.Selected, Mode=TwoWay}"
                                           MinWidth="90"
                                           Margin="0,0,5,0"
-                                          SelectionChanged="SiteLatitudeCombo_SelectionChanged"
                                           ToolTip="Select a value from existing models to copy it to the text field."/>
                                 <TextBox Grid.Column="3" 
                                          Text="{Binding RequiredSiteLatitude, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -532,10 +527,10 @@
                                            Text="Site Elevation:" 
                                            VerticalAlignment="Center"/>
                                 <ComboBox Grid.Column="2"
-                                          x:Name="SiteElevationCombo"
+                                          ItemsSource="{Binding OptionsPage.SiteElevationPicker.Items}"
+                                          SelectedItem="{Binding OptionsPage.SiteElevationPicker.Selected, Mode=TwoWay}"
                                           MinWidth="90"
                                           Margin="0,0,5,0"
-                                          SelectionChanged="SiteElevationCombo_SelectionChanged"
                                           ToolTip="Select a value from existing models to copy it to the text field."/>
                                 <TextBox Grid.Column="3" 
                                          Text="{Binding RequiredSiteElevation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -570,14 +565,13 @@
                         <TextBlock Text="Test Declination (°):" 
                                    VerticalAlignment="Center" 
                                    MinWidth="120"/>
-                        <TextBox x:Name="TestDeclinationTextBox"
-                                 Text="0"
+                        <TextBox Text="{Binding OptionsPage.TestDeclinationText, UpdateSourceTrigger=PropertyChanged}"
                                  MinWidth="100"
                                  VerticalAlignment="Center"
                                  Margin="0,0,10,0"
                                  ToolTip="Enter a declination value in degrees (-90 to +90) to test which model would be selected."/>
                         <Button Content="Test Match"
-                                Click="TestMatch_Click"
+                                Command="{Binding OptionsPage.TestMatchCommand}"
                                 Padding="10,5"
                                 MinWidth="100"
                                 ToolTip="Run the model matching algorithm with the specified declination and display the results."/>
@@ -587,9 +581,8 @@
                         <TextBlock Text="Verbose Output:" 
                                    VerticalAlignment="Center"
                                    Margin="0,0,10,0"/>
-                        <CheckBox x:Name="VerboseCheckBox"
-                                  Content="Show full debug details"
-                                  IsChecked="False"
+                        <CheckBox Content="Show full debug details"
+                                  IsChecked="{Binding OptionsPage.VerboseTest}"
                                   VerticalAlignment="Center"
                                   ToolTip="When enabled, shows detailed information about why each model was accepted or rejected."/>
                     </StackPanel>
@@ -606,8 +599,7 @@
                             MaxHeight="400"
                             ToolTip="Model matching results will appear here after clicking 'Test Match'.">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <TextBlock x:Name="TestResultsText"
-                                       Text="Click 'Test Match' to run the algorithm..."
+                            <TextBlock Text="{Binding OptionsPage.TestResults}"
                                        TextWrapping="Wrap"
                                        FontFamily="Consolas"
                                        FontSize="11"

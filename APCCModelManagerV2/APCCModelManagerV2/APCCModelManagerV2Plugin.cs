@@ -65,6 +65,8 @@ namespace APCCModelManagerV2
             // Initialize the model database
             _modelDatabase = new ModelDatabase();
             Logger.Info($"APCCModelManagerV2: Model database instance created");
+
+            OptionsPage = new ViewModels.OptionsPageViewModel(this);
             
             Logger.Info("APCCModelManagerV2: Plugin initialization complete");
         }
@@ -113,22 +115,34 @@ namespace APCCModelManagerV2
         /// </summary>
         public static ModelDatabase Database => _modelDatabase;
 
+        /// <summary>Database panel, pickers, buttons and Test Match of the options page.</summary>
+        public ViewModels.OptionsPageViewModel OptionsPage { get; }
+
         #region Plugin Options
+
+        // Every option is stored in Properties.Settings (user.config); each setter saves
+        // and notifies the options page.
+        private static Properties.Settings S => Properties.Settings.Default;
+
+        private void Saved([CallerMemberName] string propertyName = null)
+        {
+            CoreUtil.SaveSettings(S);
+            RaisePropertyChanged(propertyName);
+        }
 
         public string ModelBasePath
         {
-            get => Properties.Settings.Default.ModelBasePath;
+            get => S.ModelBasePath;
             set
             {
-                string oldPath = Properties.Settings.Default.ModelBasePath;
-                Properties.Settings.Default.ModelBasePath = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-                
-                // Prompt to refresh database if path changed
+                string oldPath = S.ModelBasePath;
+                S.ModelBasePath = value;
+                Saved();
+
+                // Offer to rescan when the folder changes (the box updates on lost focus,
+                // so this doesn't fire for every keystroke)
                 if (!string.IsNullOrEmpty(oldPath) && oldPath != value && System.IO.Directory.Exists(value))
                 {
-                    // Use dispatcher to show dialog on UI thread
                     System.Windows.Application.Current?.Dispatcher?.BeginInvoke(new System.Action(() =>
                     {
                         var result = MessageBox.Show(
@@ -136,320 +150,50 @@ namespace APCCModelManagerV2
                             "Refresh Database?",
                             MessageBoxButton.YesNo,
                             MessageBoxImage.Question);
-                        
+
                         if (result == MessageBoxResult.Yes)
                         {
-                            _modelDatabase?.RefreshDatabase(value, ModelExpirationDays);
-                            Logger.Info($"APCCModelManagerV2: Database refreshed after folder change: {_modelDatabase?.Count ?? 0} models");
+                            OptionsPage.RefreshDatabaseCommand.Execute(null);
                         }
                     }));
                 }
             }
         }
 
-        public int ModelExpirationDays
-        {
-            get => Properties.Settings.Default.ModelExpirationDays;
-            set
-            {
-                Properties.Settings.Default.ModelExpirationDays = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
+        public int ModelExpirationDays { get => S.ModelExpirationDays; set { S.ModelExpirationDays = value; Saved(); } }
+        public string DefaultAllSkyModel { get => S.DefaultAllSkyModel; set { S.DefaultAllSkyModel = value; Saved(); } }
+        public double TargetDecTolerance { get => S.TargetDecTolerance; set { S.TargetDecTolerance = value; Saved(); } }
+        public int MinMatchingLines { get => S.MinMatchingLines; set { S.MinMatchingLines = value; Saved(); } }
+        public int MinPointCount { get => S.MinPointCount; set { S.MinPointCount = value; Saved(); } }
+        public bool DebugMode { get => S.DebugMode; set { S.DebugMode = value; Saved(); } }
+        public string CurrentModelPath { get => S.CurrentModelPath; set { S.CurrentModelPath = value; Saved(); } }
 
-        public string DefaultAllSkyModel
-        {
-            get => Properties.Settings.Default.DefaultAllSkyModel;
-            set
-            {
-                Properties.Settings.Default.DefaultAllSkyModel = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public double TargetDecTolerance
-        {
-            get => Properties.Settings.Default.TargetDecTolerance;
-            set
-            {
-                Properties.Settings.Default.TargetDecTolerance = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public int MinMatchingLines
-        {
-            get => Properties.Settings.Default.MinMatchingLines;
-            set
-            {
-                Properties.Settings.Default.MinMatchingLines = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public int MinPointCount
-        {
-            get => Properties.Settings.Default.MinPointCount;
-            set
-            {
-                Properties.Settings.Default.MinPointCount = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public bool DebugMode
-        {
-            get => Properties.Settings.Default.DebugMode;
-            set
-            {
-                Properties.Settings.Default.DebugMode = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public string CurrentModelPath
-        {
-            get => Properties.Settings.Default.CurrentModelPath;
-            set
-            {
-                Properties.Settings.Default.CurrentModelPath = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        /// <summary>
-        /// How often (seconds) the folder monitor polls for .pnt changes. Default 30.
-        /// </summary>
-        public int PollingIntervalSeconds
-        {
-            get => Properties.Settings.Default.PollingIntervalSeconds;
-            set
-            {
-                Properties.Settings.Default.PollingIntervalSeconds = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
+        /// <summary>How often (seconds) the folder monitor polls for .pnt changes. Default 30.</summary>
+        public int PollingIntervalSeconds { get => S.PollingIntervalSeconds; set { S.PollingIntervalSeconds = value; Saved(); } }
 
         #endregion
 
         #region Extended Criteria Properties
 
-        public bool CheckAppmVersion
-        {
-            get => Properties.Settings.Default.CheckAppmVersion;
-            set
-            {
-                Properties.Settings.Default.CheckAppmVersion = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public string RequiredAppmVersion
-        {
-            get => Properties.Settings.Default.RequiredAppmVersion;
-            set
-            {
-                Properties.Settings.Default.RequiredAppmVersion = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public bool CheckMountType
-        {
-            get => Properties.Settings.Default.CheckMountType;
-            set
-            {
-                Properties.Settings.Default.CheckMountType = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public string RequiredMountType
-        {
-            get => Properties.Settings.Default.RequiredMountType;
-            set
-            {
-                Properties.Settings.Default.RequiredMountType = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public bool CheckMountFirmware
-        {
-            get => Properties.Settings.Default.CheckMountFirmware;
-            set
-            {
-                Properties.Settings.Default.CheckMountFirmware = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public string RequiredMountFirmware
-        {
-            get => Properties.Settings.Default.RequiredMountFirmware;
-            set
-            {
-                Properties.Settings.Default.RequiredMountFirmware = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public bool CheckUserName
-        {
-            get => Properties.Settings.Default.CheckUserName;
-            set
-            {
-                Properties.Settings.Default.CheckUserName = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public string RequiredUserName
-        {
-            get => Properties.Settings.Default.RequiredUserName;
-            set
-            {
-                Properties.Settings.Default.RequiredUserName = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public bool CheckSiteLocation
-        {
-            get => Properties.Settings.Default.CheckSiteLocation;
-            set
-            {
-                Properties.Settings.Default.CheckSiteLocation = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public string RequiredSiteLocation
-        {
-            get => Properties.Settings.Default.RequiredSiteLocation;
-            set
-            {
-                Properties.Settings.Default.RequiredSiteLocation = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public bool CheckTelescopeDesc
-        {
-            get => Properties.Settings.Default.CheckTelescopeDesc;
-            set
-            {
-                Properties.Settings.Default.CheckTelescopeDesc = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public string RequiredTelescopeDesc
-        {
-            get => Properties.Settings.Default.RequiredTelescopeDesc;
-            set
-            {
-                Properties.Settings.Default.RequiredTelescopeDesc = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public bool CheckSiteLatitude
-        {
-            get => Properties.Settings.Default.CheckSiteLatitude;
-            set
-            {
-                Properties.Settings.Default.CheckSiteLatitude = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public double RequiredSiteLatitude
-        {
-            get => Properties.Settings.Default.RequiredSiteLatitude;
-            set
-            {
-                Properties.Settings.Default.RequiredSiteLatitude = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public double SiteLatitudeTolerance
-        {
-            get => Properties.Settings.Default.SiteLatitudeTolerance;
-            set
-            {
-                Properties.Settings.Default.SiteLatitudeTolerance = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public bool CheckSiteElevation
-        {
-            get => Properties.Settings.Default.CheckSiteElevation;
-            set
-            {
-                Properties.Settings.Default.CheckSiteElevation = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public double RequiredSiteElevation
-        {
-            get => Properties.Settings.Default.RequiredSiteElevation;
-            set
-            {
-                Properties.Settings.Default.RequiredSiteElevation = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public double SiteElevationTolerance
-        {
-            get => Properties.Settings.Default.SiteElevationTolerance;
-            set
-            {
-                Properties.Settings.Default.SiteElevationTolerance = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public bool TryFilenameForAging
-        {
-            get => Properties.Settings.Default.TryFilenameForAging;
-            set
-            {
-                Properties.Settings.Default.TryFilenameForAging = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
+        public bool CheckAppmVersion { get => S.CheckAppmVersion; set { S.CheckAppmVersion = value; Saved(); } }
+        public string RequiredAppmVersion { get => S.RequiredAppmVersion; set { S.RequiredAppmVersion = value; Saved(); } }
+        public bool CheckMountType { get => S.CheckMountType; set { S.CheckMountType = value; Saved(); } }
+        public string RequiredMountType { get => S.RequiredMountType; set { S.RequiredMountType = value; Saved(); } }
+        public bool CheckMountFirmware { get => S.CheckMountFirmware; set { S.CheckMountFirmware = value; Saved(); } }
+        public string RequiredMountFirmware { get => S.RequiredMountFirmware; set { S.RequiredMountFirmware = value; Saved(); } }
+        public bool CheckUserName { get => S.CheckUserName; set { S.CheckUserName = value; Saved(); } }
+        public string RequiredUserName { get => S.RequiredUserName; set { S.RequiredUserName = value; Saved(); } }
+        public bool CheckSiteLocation { get => S.CheckSiteLocation; set { S.CheckSiteLocation = value; Saved(); } }
+        public string RequiredSiteLocation { get => S.RequiredSiteLocation; set { S.RequiredSiteLocation = value; Saved(); } }
+        public bool CheckTelescopeDesc { get => S.CheckTelescopeDesc; set { S.CheckTelescopeDesc = value; Saved(); } }
+        public string RequiredTelescopeDesc { get => S.RequiredTelescopeDesc; set { S.RequiredTelescopeDesc = value; Saved(); } }
+        public bool CheckSiteLatitude { get => S.CheckSiteLatitude; set { S.CheckSiteLatitude = value; Saved(); } }
+        public double RequiredSiteLatitude { get => S.RequiredSiteLatitude; set { S.RequiredSiteLatitude = value; Saved(); } }
+        public double SiteLatitudeTolerance { get => S.SiteLatitudeTolerance; set { S.SiteLatitudeTolerance = value; Saved(); } }
+        public bool CheckSiteElevation { get => S.CheckSiteElevation; set { S.CheckSiteElevation = value; Saved(); } }
+        public double RequiredSiteElevation { get => S.RequiredSiteElevation; set { S.RequiredSiteElevation = value; Saved(); } }
+        public double SiteElevationTolerance { get => S.SiteElevationTolerance; set { S.SiteElevationTolerance = value; Saved(); } }
+        public bool TryFilenameForAging { get => S.TryFilenameForAging; set { S.TryFilenameForAging = value; Saved(); } }
 
         #endregion
 
