@@ -275,26 +275,21 @@ namespace APCCModelManagerV2.SequenceItems
         }
 
         /// <summary>
-        /// Display string for TestDeclination - shows TestDeclination if set, otherwise TargetDeclination
+        /// Declination used for automatic model selection. The live target of the parent
+        /// container always wins; the saved TestDeclination is only a fallback for when the
+        /// instruction is not inside a target container.
+        /// </summary>
+        public double? EffectiveDeclination => TargetDeclination ?? TestDeclination;
+
+        /// <summary>
+        /// Display string for the declination automatic selection will use (live target first)
         /// </summary>
         public string TestDeclinationDisplay
         {
             get
             {
-                // If we have a stored TestDeclination, show it
-                if (_testDeclination.HasValue)
-                {
-                    return _testDeclination.Value.ToString("F2");
-                }
-                
-                // Otherwise, try to get from target container
-                var containerDec = TargetDeclination;
-                if (containerDec.HasValue)
-                {
-                    return containerDec.Value.ToString("F2");
-                }
-                
-                return "(No target)";
+                var dec = EffectiveDeclination;
+                return dec.HasValue ? dec.Value.ToString("F2") : "(No target)";
             }
         }
 
@@ -511,8 +506,8 @@ namespace APCCModelManagerV2.SequenceItems
                 }
                 else if (SelectionMode == ModelSelectionMode.Automatic)
                 {
-                    // Get declination - use TestDeclination if set, otherwise try to get from container
-                    double? decToUse = TestDeclination ?? TargetDeclination;
+                    // Live target declination wins; saved TestDeclination is only a fallback
+                    double? decToUse = EffectiveDeclination;
                     
                     if (!decToUse.HasValue)
                     {
@@ -782,7 +777,7 @@ namespace APCCModelManagerV2.SequenceItems
                     break;
 
                 case ModelSelectionMode.Automatic:
-                    double? dec = TestDeclination ?? TargetDeclination;
+                    double? dec = EffectiveDeclination;
                     if (!dec.HasValue)
                     {
                         issues.Add("No target declination available for automatic selection");

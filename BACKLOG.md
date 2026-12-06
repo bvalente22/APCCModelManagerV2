@@ -26,10 +26,6 @@ candidates, not commitments.
   assets.
 
 ## From the 2026‑12 review (not yet done — need a decision)
-- **Live target dec should win at run time.** `LoadAPModelInstruction` / `LoadAPModelSimpleInstruction`
-  use `TestDeclination ?? TargetDeclination`, so a stale saved test value can beat the real target
-  (templates, Target Scheduler containers). Replace the reflection probe / manual parent walk with
-  `ItemUtility.RetrieveContextCoordinates(Parent)?.Coordinates?.Dec` (available since NINA 3.0).
 - **`APSetLoadModelModeInstruction` never fails** (mount not connected / no container / nothing
   changed only set `LastResult`), and passes `default` instead of the sequence token. Throw
   `SequenceEntityFailedException` when running in a sequence.
@@ -43,10 +39,6 @@ candidates, not commitments.
   runs either way. Either remove the option or make "off" mean watcher‑only with a lazy scan.
 - **Per‑profile settings** via `PluginOptionsAccessor` instead of `Properties.Settings`
   (user.config is per Windows user, not per NINA profile).
-- **Plugin identity mismatch:** `manifest.json` Identifier ≠ assembly `[Guid]`
-  (`AssemblyInfo.cs`). Matters if the plugin is ever listed in NINA's plugin repository;
-  changing either changes the plugin's identity. Consider generating the manifest with
-  NINA's `CreateManifest.ps1`.
 - **CommunityToolkit.Mvvm** (`[RelayCommand]`) could replace the `async void` click handlers
   that walk the visual tree to find the instruction.
 - **Minor:** dead code (`ModelDatabase.FindBestModel`, `PointingModel.IsExpired`,
@@ -63,6 +55,8 @@ candidates, not commitments.
 - ✅ Child instructions run through NINA's container strategy (error behaviours, triggers)
 - ✅ No double Initialize of children; "move down" stays inside the container
 - ✅ Startup scan off NINA's startup thread; Options status timer stopped on unload
+- ✅ Automatic mode uses the live target dec (saved test dec only as fallback)
+- ✅ manifest.json Identifier = assembly Guid `d4e3a1c5-…` (the ID every release has shipped with)
 - ✅ Repo URL fix, expiry consistency, resilient folder scan, dead‑code removal, logged catches
 - ✅ `ModelDatabase` refresh thread‑safety (lock + atomic publish)
 - ✅ Test Match uses the real matching methods (no divergence from selection)

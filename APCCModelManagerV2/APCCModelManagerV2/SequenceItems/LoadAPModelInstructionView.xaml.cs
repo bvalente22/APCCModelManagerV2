@@ -498,20 +498,8 @@ namespace APCCModelManagerV2.SequenceItems
                     return;
                 }
                 
-                // Use TestDeclination (should be auto-populated from container)
-                double? testDecValue = instruction.TestDeclination;
-                
-                // If not set, try to get from container
-                if (!testDecValue.HasValue)
-                {
-                    Logger.Info("TestDeclination not set, trying TargetDeclination");
-                    testDecValue = instruction.TargetDeclination;
-                    if (testDecValue.HasValue)
-                    {
-                        instruction.TestDeclination = testDecValue.Value;
-                        Logger.Info($"Set TestDeclination to {testDecValue.Value:F2}");
-                    }
-                }
+                // Same declination the instruction will use when it runs (live target first)
+                double? testDecValue = instruction.EffectiveDeclination;
                 
                 if (!testDecValue.HasValue)
                 {

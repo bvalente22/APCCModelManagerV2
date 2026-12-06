@@ -143,22 +143,19 @@ namespace APCCModelManagerV2.SequenceItems
             }
         }
 
+        /// <summary>
+        /// Declination used for automatic model selection. The live target of the parent
+        /// container always wins; the saved TestDeclination is only a fallback for when the
+        /// instruction is not inside a target container.
+        /// </summary>
+        public double? EffectiveDeclination => TargetDeclination ?? TestDeclination;
+
         public string TestDeclinationDisplay
         {
             get
             {
-                if (_testDeclination.HasValue)
-                {
-                    return _testDeclination.Value.ToString("F2");
-                }
-                
-                var containerDec = TargetDeclination;
-                if (containerDec.HasValue)
-                {
-                    return containerDec.Value.ToString("F2");
-                }
-                
-                return "(No target)";
+                var dec = EffectiveDeclination;
+                return dec.HasValue ? dec.Value.ToString("F2") : "(No target)";
             }
         }
 
@@ -440,7 +437,7 @@ namespace APCCModelManagerV2.SequenceItems
                 }
                 else if (SelectionMode == ModelSelectionMode.Automatic)
                 {
-                    double? decToUse = TestDeclination ?? TargetDeclination;
+                    double? decToUse = EffectiveDeclination;
                     
                     if (!decToUse.HasValue)
                     {
@@ -654,7 +651,7 @@ namespace APCCModelManagerV2.SequenceItems
                     break;
 
                 case ModelSelectionMode.Automatic:
-                    double? dec = TestDeclination ?? TargetDeclination;
+                    double? dec = EffectiveDeclination;
                     if (!dec.HasValue)
                     {
                         issues.Add("No target declination available for automatic selection");

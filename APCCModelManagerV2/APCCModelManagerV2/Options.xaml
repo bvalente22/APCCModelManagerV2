@@ -22,7 +22,7 @@
                     </TextBlock>
                     <TextBlock TextWrapping="Wrap" Margin="0,0,0,10">
                         <Run Text="Version: " FontWeight="Bold"/>
-                        <Run Text="2.0.0.24"/>
+                        <Run Text="2.0.0.26"/>
                     </TextBlock>
                     <TextBlock TextWrapping="Wrap" Margin="0,0,0,0">
                         <Run Text="Homepage: " FontWeight="Bold"/>

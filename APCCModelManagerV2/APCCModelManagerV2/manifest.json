@@ -1,12 +1,12 @@
 {
-  "Identifier": "b9e7f4a2-5c3d-4e1f-a6b8-9d0c2e4f5a7b",
+  "Identifier": "d4e3a1c5-8f2e-4b6a-9c7d-1e5f8a9b2c3d",
   "Name": "AP Model Manager",
   "Author": "Brian Valente",
   "Version": {
     "Major": 2,
     "Minor": 0,
     "Patch": 0,
-    "Build": 25
+    "Build": 26
   },
   "MinimumApplicationVersion": {
     "Major": 3,

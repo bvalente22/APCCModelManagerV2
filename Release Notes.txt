@@ -10,3 +10,12 @@
 - folder-monitor check interval is now configurable (default 30s)
 - logged previously-silent errors; removed dead code
 - added README and unit tests
+2.0.0.0.26 - 12/5 (test build)
+- enable/disable (power) button in the AP Load Model and AP Model Refresh headers - no need to expand the instruction
+- resetting a disabled container no longer re-enables it
+- automatic mode always uses the live target declination from the target container; the saved test declination is only a fallback outside a target container
+- stopping a sequence no longer marks a half-run AP instruction as finished
+- instructions inside AP Load Model / AP Model Refresh now follow NINA error behaviours ("skip instruction set", "abort") and triggers like a built-in container
+- "move down" on the last instruction inside an AP container no longer moves it out to the wrong place
+- startup model scan no longer delays NINA startup
+- manifest plugin ID now matches the assembly ID used by all previous releases

@@ -298,16 +298,8 @@ namespace APCCModelManagerV2.SequenceItems
                     return;
                 }
                 
-                double? testDecValue = instruction.TestDeclination;
-                
-                if (!testDecValue.HasValue)
-                {
-                    testDecValue = instruction.TargetDeclination;
-                    if (testDecValue.HasValue)
-                    {
-                        instruction.TestDeclination = testDecValue.Value;
-                    }
-                }
+                // Same declination the instruction will use when it runs (live target first)
+                double? testDecValue = instruction.EffectiveDeclination;
                 
                 if (!testDecValue.HasValue)
                 {
