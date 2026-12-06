@@ -11,7 +11,7 @@ load the best model for the current target — or fall back to a default — thr
 - **Author:** Brian Valente
 - **License:** [MPL‑2.0](https://www.mozilla.org/en-US/MPL/2.0/)
 - **NINA:** 3.0.0.9001 or newer
-- **Current release:** v2.0.0.0.26 — see [Release Notes.txt](Release%20Notes.txt)
+- **Current release:** v2.0.0.0.27 — see [Release Notes.txt](Release%20Notes.txt)
 
 ## Requirements
 

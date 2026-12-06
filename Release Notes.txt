@@ -21,7 +21,7 @@
 - manifest plugin ID now matches the assembly ID used by all previous releases
 - AP Set Load Model Mode now fails (so its "on error" setting applies) when it cannot change any AP Load Model instruction - e.g. mount not connected, not inside a target container, or no AP Load Model instructions found
 - removed the "Scan Folder Automatically" option - the model folder is always scanned at startup (in the background), since the scan also starts folder monitoring
-2.0.0.0.27 - 12/5 (test build)
+2.0.0.0.27 - 12/6
 - model folder changes are picked up once the folder has been quiet for 5 seconds, so a model APPM is still writing is never loaded half-finished
 - debug mode shows non-blocking NINA notifications instead of pop-ups that held up unattended sequences
 - much quieter NINA log: APCC command details are now logged at Debug level
