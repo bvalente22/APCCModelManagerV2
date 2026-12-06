@@ -49,14 +49,14 @@
                     <!-- Action Buttons -->
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
                         <Button Content="Apply Now"
-                                Click="ApplyNow_Click"
+                                Command="{Binding ApplyNowCommand}"
                                 Padding="10,2"
                                 MinWidth="80"
                                 Margin="0,0,10,0"
                                 ToolTip="Apply the horizon limit setting immediately without running the sequence."/>
                         
                         <Button Content="Get Status"
-                                Click="GetStatus_Click"
+                                Command="{Binding GetStatusCommand}"
                                 Padding="10,2"
                                 MinWidth="80"
                                 ToolTip="Query the current horizon limit status from the mount."/>

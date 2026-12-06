@@ -8,6 +8,10 @@ using NINA.Equipment.Interfaces.Mediator;
 using NINA.Core.Utility;
 using NINA.Sequencer.Validations;
 using APCCModelManagerV2.Services;
+using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
+using Notification = NINA.Core.Utility.Notification.Notification;
+using RelayCommand = CommunityToolkit.Mvvm.Input.RelayCommand;
 using Newtonsoft.Json;
 
 namespace APCCModelManagerV2.SequenceItems
@@ -21,7 +25,7 @@ namespace APCCModelManagerV2.SequenceItems
     [ExportMetadata("Category", "APCCModelManagerV2")]
     [Export(typeof(ISequenceItem))]
     [JsonObject(MemberSerialization.OptIn)]
-    public class APGetCurrentModelInstruction : SequenceItem
+    public class APGetCurrentModelInstruction : SequenceItem, IValidatable
     {
         private readonly ITelescopeMediator _telescopeMediator;
 
@@ -29,6 +33,8 @@ namespace APCCModelManagerV2.SequenceItems
         public APGetCurrentModelInstruction(ITelescopeMediator telescopeMediator)
         {
             _telescopeMediator = telescopeMediator ?? throw new ArgumentNullException(nameof(telescopeMediator));
+            GetCurrentModelCommand = new AsyncRelayCommand(GetCurrentModelNowAsync);
+            ClearCurrentModelCommand = new RelayCommand(ClearCurrentModel);
         }
 
         private APGetCurrentModelInstruction(APGetCurrentModelInstruction cloneMe) : this(cloneMe._telescopeMediator)
@@ -67,6 +73,41 @@ namespace APCCModelManagerV2.SequenceItems
         public void RefreshRetrievedModelDisplay()
         {
             RaisePropertyChanged(nameof(RetrievedModelPath));
+        }
+
+        #endregion
+
+        #region Editor buttons
+
+        public ICommand GetCurrentModelCommand { get; }
+        public ICommand ClearCurrentModelCommand { get; }
+
+        private async Task GetCurrentModelNowAsync()
+        {
+            try
+            {
+                string currentModel = await EditorActions.QueryCurrentModelAsync(_telescopeMediator);
+                if (currentModel == null)
+                    return;
+
+                RetrievedModelPath = currentModel;
+                Properties.Settings.Default.CurrentModelPath = currentModel;
+                CoreUtil.SaveSettings(Properties.Settings.Default);
+                Logger.Info($"AP Get Current Model: Retrieved current model {currentModel}");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"AP Get Current Model: Error getting current model: {ex.Message}");
+                Notification.ShowError($"Error getting current model: {ex.Message}");
+            }
+        }
+
+        private void ClearCurrentModel()
+        {
+            RetrievedModelPath = string.Empty;
+            Properties.Settings.Default.CurrentModelPath = string.Empty;
+            CoreUtil.SaveSettings(Properties.Settings.Default);
+            Logger.Info("AP Get Current Model: Cleared current model path");
         }
 
         #endregion
@@ -147,6 +188,7 @@ namespace APCCModelManagerV2.SequenceItems
             ApMount.ValidateConnected(_telescopeMediator, issues);
 
             Issues = issues;
+            RaisePropertyChanged(nameof(Issues));
             return issues.Count == 0;
         }
 

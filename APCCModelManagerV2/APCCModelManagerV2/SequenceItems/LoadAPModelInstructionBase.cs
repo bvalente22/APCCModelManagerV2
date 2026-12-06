@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Win32;
 using NINA.Core.Model;
 using NINA.Core.Utility;
 using NINA.Equipment.Interfaces.Mediator;
@@ -422,27 +421,11 @@ namespace APCCModelManagerV2.SequenceItems
         /// </summary>
         protected virtual bool FallsBackToDefaultAllSky => false;
 
-        private static string PickModelFile(string title)
-        {
-            var dialog = new OpenFileDialog
-            {
-                Title = title,
-                Filter = "Pointing Model Files (*.pnt)|*.pnt|All Files (*.*)|*.*",
-                CheckFileExists = true
-            };
-
-            string basePath = Properties.Settings.Default.ModelBasePath;
-            if (!string.IsNullOrEmpty(basePath) && Directory.Exists(basePath))
-                dialog.InitialDirectory = basePath;
-
-            return dialog.ShowDialog() == true ? dialog.FileName : null;
-        }
-
         private void BrowseModelFile()
         {
             try
             {
-                string file = PickModelFile("Select Pointing Model File");
+                string file = EditorActions.PickModelFile("Select Pointing Model File");
                 if (file != null)
                 {
                     ModelFilePath = file;
@@ -460,7 +443,7 @@ namespace APCCModelManagerV2.SequenceItems
         {
             try
             {
-                string file = PickModelFile("Select Default All-Sky Model");
+                string file = EditorActions.PickModelFile("Select Default All-Sky Model");
                 if (file != null)
                 {
                     Properties.Settings.Default.DefaultAllSkyModel = file;
@@ -476,29 +459,11 @@ namespace APCCModelManagerV2.SequenceItems
             }
         }
 
-        /// <summary>Asks APCC for the loaded model; null (with a notification) on failure.</summary>
-        private async Task<string> QueryCurrentModelAsync()
-        {
-            if (!IsMountConnected)
-            {
-                Notification.ShowWarning("Mount is not connected - connect the Astro-Physics mount in NINA's Equipment tab first");
-                return null;
-            }
-
-            string currentModel = await new APCCCommandService(_telescopeMediator).GetCurrentModelPathAsync(CancellationToken.None);
-            if (string.IsNullOrEmpty(currentModel))
-            {
-                Notification.ShowWarning("Could not get the current model from APCC (no model loaded, APCC not running, or the driver doesn't support CommandString). See the NINA log.");
-                return null;
-            }
-            return currentModel;
-        }
-
         private async Task GetCurrentModelForManualAsync()
         {
             try
             {
-                string currentModel = await QueryCurrentModelAsync();
+                string currentModel = await EditorActions.QueryCurrentModelAsync(_telescopeMediator);
                 if (currentModel != null)
                 {
                     ModelFilePath = currentModel;
@@ -516,7 +481,7 @@ namespace APCCModelManagerV2.SequenceItems
         {
             try
             {
-                string currentModel = await QueryCurrentModelAsync();
+                string currentModel = await EditorActions.QueryCurrentModelAsync(_telescopeMediator);
                 if (currentModel != null)
                 {
                     Properties.Settings.Default.CurrentModelPath = currentModel;

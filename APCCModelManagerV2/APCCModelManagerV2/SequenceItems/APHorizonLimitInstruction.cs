@@ -8,6 +8,10 @@ using NINA.Equipment.Interfaces.Mediator;
 using NINA.Core.Utility;
 using NINA.Sequencer.Validations;
 using APCCModelManagerV2.Services;
+using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
+using Notification = NINA.Core.Utility.Notification.Notification;
+using RelayCommand = CommunityToolkit.Mvvm.Input.RelayCommand;
 using Newtonsoft.Json;
 
 namespace APCCModelManagerV2.SequenceItems
@@ -29,6 +33,8 @@ namespace APCCModelManagerV2.SequenceItems
         public APHorizonLimitInstruction(ITelescopeMediator telescopeMediator)
         {
             _telescopeMediator = telescopeMediator ?? throw new ArgumentNullException(nameof(telescopeMediator));
+            ApplyNowCommand = new AsyncRelayCommand(ApplyNowAsync);
+            GetStatusCommand = new AsyncRelayCommand(GetStatusAsync);
         }
 
         private APHorizonLimitInstruction(APHorizonLimitInstruction cloneMe) : this(cloneMe._telescopeMediator)
@@ -158,6 +164,57 @@ namespace APCCModelManagerV2.SequenceItems
                 return null;
             }
         }
+
+        #region Editor buttons
+
+        public ICommand ApplyNowCommand { get; }
+        public ICommand GetStatusCommand { get; }
+
+        private async Task ApplyNowAsync()
+        {
+            if (!EditorActions.EnsureMountConnected(_telescopeMediator))
+                return;
+
+            try
+            {
+                var apccService = new APCCCommandService(_telescopeMediator);
+                var (success, message) = await apccService.SetHorizonLimitsAsync(EnableHorizonLimits, false, CancellationToken.None);
+                string statusText = EnableHorizonLimits ? "enabled" : "disabled";
+
+                if (success)
+                {
+                    LastResult = $"Horizon limits {statusText} successfully";
+                    Logger.Info($"AP Set Horizon Limit: Horizon limits {statusText} (Apply Now)");
+                    Notification.ShowSuccess($"Horizon limits {statusText}");
+                }
+                else
+                {
+                    LastResult = $"Failed: {message}";
+                    Logger.Warning($"AP Set Horizon Limit: Failed to set horizon limits - {message}");
+                    Notification.ShowError($"Failed to set horizon limits: {message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"AP Set Horizon Limit: Error applying horizon limits: {ex.Message}");
+                LastResult = $"Error: {ex.Message}";
+                Notification.ShowError($"Error applying horizon limits: {ex.Message}");
+            }
+        }
+
+        private async Task GetStatusAsync()
+        {
+            if (!EditorActions.EnsureMountConnected(_telescopeMediator))
+                return;
+
+            bool? status = await GetCurrentHorizonLimitStatusAsync();
+            LastResult = status.HasValue
+                ? $"Current status: Horizon limits are {(status.Value ? "ENABLED" : "DISABLED")}"
+                : "Could not determine current status";
+            Logger.Info($"AP Set Horizon Limit: {LastResult}");
+        }
+
+        #endregion
 
         public override void AfterParentChanged()
         {

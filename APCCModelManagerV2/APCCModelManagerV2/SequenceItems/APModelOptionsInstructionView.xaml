@@ -93,7 +93,7 @@
                                 Orientation="Horizontal"
                                 Margin="0,10,0,5">
                         <Button Content="Set Now"
-                                Click="SetNow_Click"
+                                Command="{Binding SetNowCommand}"
                                 Padding="10,2"
                                 MinWidth="80"
                                 ToolTip="Apply the selected options to the mount immediately without running the sequence. Shows current option status after applying."/>

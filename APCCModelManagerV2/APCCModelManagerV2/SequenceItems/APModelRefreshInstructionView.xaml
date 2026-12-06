@@ -261,7 +261,7 @@
                                          IsReadOnly="True"
                                          ToolTip="The path to the default all-sky model file. This is set in the plugin options."/>
                                 <Button Content="Select..."
-                                        Click="SelectModel_Click"
+                                        Command="{Binding SelectModelCommand}"
                                         Padding="5,2"
                                         MinWidth="70"
                                         ToolTip="Browse for a pointing model file to set as the default all-sky model."/>
@@ -278,7 +278,7 @@
                                            FontWeight="Bold"
                                            ToolTip="The current age of the model. If 'Prefer Filename Date' is enabled in plugin options, this may be parsed from the filename."/>
                                 <Button Content="Refresh"
-                                        Click="RefreshAge_Click"
+                                        Command="{Binding RefreshAgeCommand}"
                                         Padding="5,2"
                                         MinWidth="60"
                                         Margin="10,0,0,0"

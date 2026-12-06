@@ -33,7 +33,7 @@
                         
                         <!-- Get button -->
                         <Button Content="Get"
-                                Click="GetCurrentModel_Click"
+                                Command="{Binding GetCurrentModelCommand}"
                                 Padding="10,2"
                                 MinWidth="60"
                                 Margin="0,0,5,0"
@@ -41,7 +41,7 @@
                         
                         <!-- Clear button -->
                         <Button Content="Clear"
-                                Click="ClearCurrentModel_Click"
+                                Command="{Binding ClearCurrentModelCommand}"
                                 Padding="10,2"
                                 MinWidth="60"
                                 ToolTip="Clear the retrieved model value from both this instruction and the plugin settings."/>

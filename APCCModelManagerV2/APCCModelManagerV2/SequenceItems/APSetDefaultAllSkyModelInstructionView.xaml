@@ -33,7 +33,7 @@
                         
                         <!-- Refresh button to show current value -->
                         <Button Content="Refresh"
-                                Click="RefreshDisplay_Click"
+                                Command="{Binding RefreshDisplayCommand}"
                                 Padding="10,2"
                                 MinWidth="60"
                                 ToolTip="Refresh the display to show the current default all-sky model from plugin settings."/>

@@ -68,11 +68,8 @@
                                 
                                 <!-- Manual Current Model Option -->
                                 <RadioButton Content="Manual Current Model"
-                                             IsChecked="{Binding IsManualCurrentModel, Mode=OneWay}"
-                                             GroupName="ManualOption"
+                                             IsChecked="{Binding IsManualCurrentModel, Mode=TwoWay}"
                                              Margin="0,0,0,5"
-                                             Tag="CurrentModel"
-                                             Checked="ManualOption_Checked"
                                              ToolTip="Get the currently loaded model from the mount and apply it to all AP Load Model instructions."/>
                                 <TextBlock Text="Gets the currently active model from the mount and sets it on all AP Load Model instructions"
                                            FontSize="10"
@@ -84,11 +81,8 @@
                                 
                                 <!-- Manual Specified Model Option -->
                                 <RadioButton Content="Set Manual (Specified Model)"
-                                             IsChecked="{Binding IsManualSpecifiedModel, Mode=OneWay}"
-                                             GroupName="ManualOption"
+                                             IsChecked="{Binding IsManualSpecifiedModel, Mode=TwoWay}"
                                              Margin="0,0,0,5"
-                                             Tag="SpecifiedModel"
-                                             Checked="ManualOption_Checked"
                                              ToolTip="Specify a model file path to apply to all AP Load Model instructions."/>
                                 
                                 <!-- Model Path controls - only visible when SpecifiedModel is selected -->
@@ -105,7 +99,7 @@
                                              Margin="0,0,5,0"
                                              ToolTip="Enter or browse for the full path to a .pnt pointing model file."/>
                                     <Button Content="Select..."
-                                            Click="SelectModel_Click"
+                                            Command="{Binding SelectModelCommand}"
                                             Padding="5,2"
                                             MinWidth="60"
                                             ToolTip="Browse for a pointing model file (.pnt)."/>
@@ -126,7 +120,7 @@
                     <!-- Set Now Button -->
                     <StackPanel Orientation="Horizontal" Margin="0,5,0,5">
                         <Button Content="Set Now"
-                                Click="SetNow_Click"
+                                Command="{Binding SetNowCommand}"
                                 Padding="10,2"
                                 MinWidth="70"
                                 ToolTip="Apply the mode change immediately without running the sequence. Useful for configuring instructions before starting your imaging session."/>

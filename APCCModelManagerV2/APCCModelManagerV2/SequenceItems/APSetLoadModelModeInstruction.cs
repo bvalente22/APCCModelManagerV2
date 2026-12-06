@@ -11,6 +11,9 @@ using NINA.Sequencer.Container;
 using NINA.Equipment.Interfaces.Mediator;
 using NINA.Core.Utility;
 using APCCModelManagerV2.Services;
+using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
+using RelayCommand = CommunityToolkit.Mvvm.Input.RelayCommand;
 using Newtonsoft.Json;
 
 namespace APCCModelManagerV2.SequenceItems
@@ -43,6 +46,29 @@ namespace APCCModelManagerV2.SequenceItems
         public APSetLoadModelModeInstruction(ITelescopeMediator telescopeMediator)
         {
             _telescopeMediator = telescopeMediator ?? throw new ArgumentNullException(nameof(telescopeMediator));
+            SetNowCommand = new AsyncRelayCommand(() => SetModeOnTargetInstructions());
+            SelectModelCommand = new RelayCommand(SelectModel);
+        }
+
+        public ICommand SetNowCommand { get; }
+        public ICommand SelectModelCommand { get; }
+
+        private void SelectModel()
+        {
+            try
+            {
+                string file = EditorActions.PickModelFile("Select Pointing Model File");
+                if (file != null)
+                {
+                    ManualModelPath = file;
+                    Logger.Info($"APSetLoadModelMode: Selected model file {file}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"APSetLoadModelMode: Error selecting model file: {ex.Message}");
+                NINA.Core.Utility.Notification.Notification.ShowError($"Error selecting model file: {ex.Message}");
+            }
         }
 
         private APSetLoadModelModeInstruction(APSetLoadModelModeInstruction cloneMe) : this(cloneMe._telescopeMediator)
@@ -126,12 +152,20 @@ namespace APCCModelManagerV2.SequenceItems
         /// <summary>
         /// True when Manual mode with Current Model option is selected
         /// </summary>
-        public bool IsManualCurrentModel => ManualOption == ManualModeOption.CurrentModel;
+        public bool IsManualCurrentModel
+        {
+            get => ManualOption == ManualModeOption.CurrentModel;
+            set { if (value) ManualOption = ManualModeOption.CurrentModel; }
+        }
 
         /// <summary>
         /// True when Manual mode with Specified Model option is selected
         /// </summary>
-        public bool IsManualSpecifiedModel => ManualOption == ManualModeOption.SpecifiedModel;
+        public bool IsManualSpecifiedModel
+        {
+            get => ManualOption == ManualModeOption.SpecifiedModel;
+            set { if (value) ManualOption = ManualModeOption.SpecifiedModel; }
+        }
 
         /// <summary>
         /// Display string for the target mode

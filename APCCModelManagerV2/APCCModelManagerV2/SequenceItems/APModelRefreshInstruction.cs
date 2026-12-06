@@ -14,6 +14,9 @@ using NINA.Sequencer.Conditions;
 using NINA.Sequencer.Trigger;
 using NINA.Core.Utility;
 using NINA.Sequencer.Validations;
+using System.Windows.Input;
+using APCCModelManagerV2.Services;
+using RelayCommand = CommunityToolkit.Mvvm.Input.RelayCommand;
 using Newtonsoft.Json;
 
 namespace APCCModelManagerV2.SequenceItems
@@ -39,6 +42,9 @@ namespace APCCModelManagerV2.SequenceItems
             Instructions = new InstructionContainer();
             Instructions.AttachNewParent(Parent);
             Instructions.PseudoParent = this;
+
+            SelectModelCommand = new RelayCommand(SelectModel);
+            RefreshAgeCommand = new RelayCommand(RefreshAgeDisplay);
         }
 
         private APModelRefreshInstruction(APModelRefreshInstruction cloneMe) : this()
@@ -305,6 +311,27 @@ namespace APCCModelManagerV2.SequenceItems
         {
             RaisePropertyChanged(nameof(ModelAgeDays));
             RaisePropertyChanged(nameof(ModelAgeDisplay));
+        }
+
+        public ICommand SelectModelCommand { get; }
+        public ICommand RefreshAgeCommand { get; }
+
+        private void SelectModel()
+        {
+            try
+            {
+                string file = EditorActions.PickModelFile("Select Default All-Sky Model File");
+                if (file != null)
+                {
+                    SetDefaultAllSkyModelPath(file);
+                    Logger.Info($"APModelRefreshInstruction: Default all-sky model set to {file}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"APModelRefreshInstruction: Error browsing for model file: {ex.Message}");
+                NINA.Core.Utility.Notification.Notification.ShowError($"Failed to open file browser: {ex.Message}");
+            }
         }
 
         /// <summary>

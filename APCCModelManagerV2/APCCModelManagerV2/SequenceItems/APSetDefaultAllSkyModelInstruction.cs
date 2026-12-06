@@ -8,6 +8,8 @@ using NINA.Equipment.Interfaces.Mediator;
 using NINA.Core.Utility;
 using NINA.Sequencer.Validations;
 using APCCModelManagerV2.Services;
+using System.Windows.Input;
+using RelayCommand = CommunityToolkit.Mvvm.Input.RelayCommand;
 using Newtonsoft.Json;
 
 namespace APCCModelManagerV2.SequenceItems
@@ -21,7 +23,7 @@ namespace APCCModelManagerV2.SequenceItems
     [ExportMetadata("Category", "APCCModelManagerV2")]
     [Export(typeof(ISequenceItem))]
     [JsonObject(MemberSerialization.OptIn)]
-    public class APSetDefaultAllSkyModelInstruction : SequenceItem
+    public class APSetDefaultAllSkyModelInstruction : SequenceItem, IValidatable
     {
         private readonly ITelescopeMediator _telescopeMediator;
 
@@ -32,7 +34,11 @@ namespace APCCModelManagerV2.SequenceItems
             
             // Initialize with current default all-sky model setting
             _currentDefaultAllSkyModel = Properties.Settings.Default.DefaultAllSkyModel ?? string.Empty;
+
+            RefreshDisplayCommand = new RelayCommand(RefreshDisplay);
         }
+
+        public ICommand RefreshDisplayCommand { get; }
 
         private APSetDefaultAllSkyModelInstruction(APSetDefaultAllSkyModelInstruction cloneMe) : this(cloneMe._telescopeMediator)
         {
@@ -158,6 +164,7 @@ namespace APCCModelManagerV2.SequenceItems
             ApMount.ValidateConnected(_telescopeMediator, issues);
 
             Issues = issues;
+            RaisePropertyChanged(nameof(Issues));
             return issues.Count == 0;
         }
 
