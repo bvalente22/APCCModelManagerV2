@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("Brian Valente")]
 [assembly: AssemblyProduct("APCCModelManagerV2")]
-[assembly: AssemblyCopyright("Copyright © 2024")]
+[assembly: AssemblyCopyright("Copyright © 2024-2026 Brian Valente")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
@@ -31,8 +31,8 @@ using System.Runtime.InteropServices;
 // You can specify all the values or you can default the Build and Revision Numbers
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("2.0.0.26")]
-[assembly: AssemblyFileVersion("2.0.0.26")]
+[assembly: AssemblyVersion("2.0.0.27")]
+[assembly: AssemblyFileVersion("2.0.0.27")]
 
 // Minimum NINA version
 [assembly: AssemblyMetadata("MinimumApplicationVersion", "3.0.0.9001")]
