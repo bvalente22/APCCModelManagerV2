@@ -10,7 +10,7 @@
 - folder-monitor check interval is now configurable (default 30s)
 - logged previously-silent errors; removed dead code
 - added README and unit tests
-2.0.0.0.26 - 12/5 (test build)
+2.0.0.0.26 - 12/5
 - enable/disable (power) button in the AP Load Model and AP Model Refresh headers - no need to expand the instruction
 - resetting a disabled container no longer re-enables it
 - automatic mode always uses the live target declination from the target container; the saved test declination is only a fallback outside a target container
