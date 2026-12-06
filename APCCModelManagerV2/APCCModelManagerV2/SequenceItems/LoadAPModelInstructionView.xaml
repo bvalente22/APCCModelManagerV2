@@ -9,6 +9,8 @@
     xmlns:ninactrl="clr-namespace:NINA.CustomControlLibrary;assembly=NINA.CustomControlLibrary"
     xmlns:behaviors="clr-namespace:NINA.Sequencer.Behaviors;assembly=NINA.Sequencer"
     xmlns:wpfutil="clr-namespace:NINA.WPF.Base.Utility;assembly=NINA.WPF.Base"
+    xmlns:seqconv="clr-namespace:NINA.View.Sequencer.Converter;assembly=NINA.Sequencer"
+    xmlns:ninaenum="clr-namespace:NINA.Core.Enum;assembly=NINA.Core"
     xmlns:i="http://schemas.microsoft.com/xaml/behaviors">
 
     <ResourceDictionary.MergedDictionaries>
@@ -21,9 +23,48 @@
     <conv:BooleanToVisibilityCollapsedConverter x:Key="BooleanToVisibilityCollapsedConverter"/>
     <conv:InverseBooleanToVisibilityCollapsedConverter x:Key="InverseBooleanToVisibilityCollapsedConverter"/>
 
-    <!-- Control template for instruction buttons (reset, delete, clone) -->
+    <!-- Sequencer status converters (same ones the built-in instruction views use) -->
+    <seqconv:StatusToEnabledConverter x:Key="StatusToEnabledConverter"/>
+    <seqconv:DisabledStatusToStrikethroughConverter x:Key="DisabledStatusToStrikethroughConverter"/>
+
+    <!-- Control template for instruction buttons (enable/disable, reset, delete, clone) -->
     <ControlTemplate x:Key="InstructionButtons">
         <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button
+                Width="25"
+                Height="25"
+                Margin="5,0,0,0"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Command="{Binding DisableEnableCommand}"
+                Style="{StaticResource SecondaryBackgroundButton}"
+                Visibility="{Binding DisableEnableCommand, Converter={StaticResource NullToVisibilityCollapsedConverter}}">
+                <Grid>
+                    <Path
+                        Margin="5"
+                        Data="{StaticResource PowerSVG}"
+                        Fill="{StaticResource ButtonForegroundBrush}"
+                        Stretch="Uniform"
+                        UseLayoutRounding="True" />
+                </Grid>
+                <Button.ToolTip>
+                    <ToolTip>
+                        <TextBlock Foreground="{StaticResource PrimaryBrush}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="Disable" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static ninaenum:SequenceEntityStatus.DISABLED}">
+                                            <Setter Property="Text" Value="Enable" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </ToolTip>
+                </Button.ToolTip>
+            </Button>
+
             <Button
                 Width="25"
                 Height="25"
@@ -133,7 +174,8 @@
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Center"
                                 FontWeight="Bold"
-                                Text="AP Load Model" />
+                                Text="AP Load Model"
+                                TextDecorations="{Binding Status, Converter={StaticResource DisabledStatusToStrikethroughConverter}}" />
                             
                             <!-- Validation error indicator -->
                             <Border
@@ -168,6 +210,7 @@
                             <ComboBox SelectedIndex="{Binding SelectionMode, Converter={StaticResource EnumToIntConverter}}"
                                       MinWidth="150"
                                       VerticalAlignment="Center"
+                                      IsEnabled="{Binding Status, Converter={StaticResource StatusToEnabledConverter}}"
                                       ToolTip="Select how the pointing model should be chosen: Disabled (skip), Manual (browse for file), Automatic (best match for target), Default All-Sky, Use Current, or Skip to Instructions.">
                                 <ComboBoxItem Content="Disabled (Skip)"/>
                                 <ComboBoxItem Content="Manual Selection"/>
@@ -198,8 +241,8 @@
                     </Grid>
                 </ninactrl:DetachingExpander.Header>
                 
-                <!-- Expanded content -->
-                <StackPanel Grid.Row="1" Orientation="Vertical">
+                <!-- Expanded content (not editable while the instruction is disabled) -->
+                <StackPanel Grid.Row="1" Orientation="Vertical" IsEnabled="{Binding Status, Converter={StaticResource StatusToEnabledConverter}}">
                     
                     <!-- Mode-specific controls -->
                     <Border

@@ -162,7 +162,8 @@ namespace APCCModelManagerV2.SequenceItems
         public void ResetAll()
         {
             Instructions?.ResetAll();
-            Status = NINA.Core.Enum.SequenceEntityStatus.CREATED;
+            // Resets Status to CREATED but leaves a DISABLED instruction disabled
+            base.ResetProgress();
         }
 
         public Task Interrupt()
