@@ -178,14 +178,20 @@ namespace APCCModelManagerV2.SequenceItems
 
         public override async Task Execute(IProgress<ApplicationStatus> progress, CancellationToken token)
         {
-            await SetModeOnTargetInstructions(progress);
+            if (!await SetModeOnTargetInstructions(progress, token))
+            {
+                // Fail so NINA applies this instruction's "on error" behaviour; otherwise the
+                // AP Load Model instructions would silently run with their previous mode.
+                throw new SequenceEntityFailedException(LastResult.TrimStart('✗', ' '));
+            }
         }
 
         /// <summary>
         /// Sets the mode on all AP Load Model instructions in the same target container.
         /// This method can be called directly for the "Set Now" button.
+        /// Returns false (with the reason in LastResult) when nothing could be changed.
         /// </summary>
-        public async Task SetModeOnTargetInstructions(IProgress<ApplicationStatus> progress = null)
+        public async Task<bool> SetModeOnTargetInstructions(IProgress<ApplicationStatus> progress = null, CancellationToken token = default)
         {
             try
             {
@@ -205,18 +211,18 @@ namespace APCCModelManagerV2.SequenceItems
                             string msg = "Mount is not connected. Cannot get current model.";
                             Logger.Warning($"APSetLoadModelMode: {msg}");
                             LastResult = $"✗ {msg}";
-                            return;
+                            return false;
                         }
 
                         var apccService = new APCCCommandService(_telescopeMediator);
-                        modelPathForManual = await apccService.GetCurrentModelPathAsync(default);
+                        modelPathForManual = await apccService.GetCurrentModelPathAsync(token);
 
                         if (string.IsNullOrEmpty(modelPathForManual))
                         {
                             string msg = "Could not get current model from mount.";
                             Logger.Warning($"APSetLoadModelMode: {msg}");
                             LastResult = $"✗ {msg}";
-                            return;
+                            return false;
                         }
 
                         Logger.Info($"APSetLoadModelMode: Got current model: {modelPathForManual}");
@@ -228,7 +234,7 @@ namespace APCCModelManagerV2.SequenceItems
                             string msg = "No model path specified for Manual mode.";
                             Logger.Warning($"APSetLoadModelMode: {msg}");
                             LastResult = $"✗ {msg}";
-                            return;
+                            return false;
                         }
 
                         if (!File.Exists(ManualModelPath))
@@ -236,7 +242,7 @@ namespace APCCModelManagerV2.SequenceItems
                             string msg = $"Specified model file not found: {ManualModelPath}";
                             Logger.Warning($"APSetLoadModelMode: {msg}");
                             LastResult = $"✗ {msg}";
-                            return;
+                            return false;
                         }
 
                         modelPathForManual = ManualModelPath;
@@ -252,7 +258,7 @@ namespace APCCModelManagerV2.SequenceItems
                     string msg = "No target container found. Place this instruction inside a target sequence.";
                     Logger.Warning($"APSetLoadModelMode: {msg}");
                     LastResult = $"✗ {msg}";
-                    return;
+                    return false;
                 }
 
                 Logger.Info($"APSetLoadModelMode: Found target container: {targetContainer.GetType().Name}");
@@ -265,7 +271,7 @@ namespace APCCModelManagerV2.SequenceItems
                     string msg = "No AP Load Model instructions found in the target container.";
                     Logger.Warning($"APSetLoadModelMode: {msg}");
                     LastResult = $"✗ {msg}";
-                    return;
+                    return false;
                 }
 
                 string successMsg = $"Set {count} AP Load Model instruction(s) to {TargetModeDisplay} mode";
@@ -276,6 +282,7 @@ namespace APCCModelManagerV2.SequenceItems
                 Logger.Info($"APSetLoadModelMode: {successMsg}");
                 LastResult = $"✓ {successMsg}";
                 progress?.Report(new ApplicationStatus { Status = successMsg });
+                return true;
             }
             catch (OperationCanceledException)
             {
@@ -286,6 +293,7 @@ namespace APCCModelManagerV2.SequenceItems
             {
                 Logger.Error($"APSetLoadModelMode: Error: {ex.Message}");
                 LastResult = $"✗ Error: {ex.Message}";
+                return false;
             }
         }
 

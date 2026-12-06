@@ -77,7 +77,6 @@ namespace APCCModelManagerV2
         {
             string basePath = ModelBasePath;
             int expirationDays = ModelExpirationDays;
-            bool autoScan = AutoScanOnStartup;
 
             _ = System.Threading.Tasks.Task.Run(() =>
             {
@@ -89,10 +88,8 @@ namespace APCCModelManagerV2
                         return;
                     }
 
-                    // The scan also sets up the folder watcher, so it runs even when auto-scan is off.
-                    Logger.Info(autoScan
-                        ? $"APCCModelManagerV2: Auto-scanning model database from: {basePath}"
-                        : "APCCModelManagerV2: Auto-scan on startup is disabled, initializing folder watcher only");
+                    // The scan also starts folder monitoring, so it always runs at startup.
+                    Logger.Info($"APCCModelManagerV2: Scanning model database from: {basePath}");
                     _modelDatabase.RefreshDatabase(basePath, expirationDays);
                     Logger.Info($"APCCModelManagerV2: Database initialized with {_modelDatabase.Count} models from {_modelDatabase.FilesScanned} files");
                 }
@@ -222,17 +219,6 @@ namespace APCCModelManagerV2
             set
             {
                 Properties.Settings.Default.CurrentModelPath = value;
-                CoreUtil.SaveSettings(Properties.Settings.Default);
-                RaisePropertyChanged();
-            }
-        }
-
-        public bool AutoScanOnStartup
-        {
-            get => Properties.Settings.Default.AutoScanOnStartup;
-            set
-            {
-                Properties.Settings.Default.AutoScanOnStartup = value;
                 CoreUtil.SaveSettings(Properties.Settings.Default);
                 RaisePropertyChanged();
             }

@@ -19,3 +19,5 @@
 - "move down" on the last instruction inside an AP container no longer moves it out to the wrong place
 - startup model scan no longer delays NINA startup
 - manifest plugin ID now matches the assembly ID used by all previous releases
+- AP Set Load Model Mode now fails (so its "on error" setting applies) when it cannot change any AP Load Model instruction - e.g. mount not connected, not inside a target container, or no AP Load Model instructions found
+- removed the "Scan Folder Automatically" option - the model folder is always scanned at startup (in the background), since the scan also starts folder monitoring

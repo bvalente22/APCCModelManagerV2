@@ -131,17 +131,6 @@ namespace APCCModelManagerV2.Properties {
             }
         }
 
-        [global::System.Configuration.UserScopedSettingAttribute()]
-        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("True")]
-        public bool AutoScanOnStartup {
-            get {
-                return ((bool)(this["AutoScanOnStartup"]));
-            }
-            set {
-                this["AutoScanOnStartup"] = value;
-            }
-        }
 
         // New Validation Criteria Settings
         [global::System.Configuration.UserScopedSettingAttribute()]

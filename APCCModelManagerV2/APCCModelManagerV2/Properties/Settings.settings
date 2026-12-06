@@ -29,9 +29,6 @@
     <Setting Name="MinPointCount" Type="System.Int32" Scope="User">
       <Value Profile="(Default)">20</Value>
     </Setting>
-    <Setting Name="AutoScanOnStartup" Type="System.Boolean" Scope="User">
-      <Value Profile="(Default)">True</Value>
-    </Setting>
     <!-- New Validation Criteria Settings -->
     <Setting Name="CheckAppmVersion" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>

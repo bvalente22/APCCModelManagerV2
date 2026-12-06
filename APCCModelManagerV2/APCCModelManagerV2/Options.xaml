@@ -101,16 +101,6 @@
                                TextWrapping="Wrap"
                                Margin="0,0,0,10"/>
                     
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <TextBlock Text="Scan Folder Automatically:" 
-                                   VerticalAlignment="Center" 
-                                   Margin="0,0,10,0"
-                                   ToolTip="When enabled, the model database is automatically scanned when NINA starts."/>
-                        <CheckBox IsChecked="{Binding AutoScanOnStartup, Mode=TwoWay}"
-                                  VerticalAlignment="Center"
-                                  ToolTip="When enabled, the model database is automatically scanned when NINA starts."/>
-                    </StackPanel>
-                    
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
                         <TextBlock Text="Prefer Filename Date:" 
                                    VerticalAlignment="Center" 

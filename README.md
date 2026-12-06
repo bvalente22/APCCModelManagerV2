@@ -42,7 +42,7 @@ load the best model for the current target — or fall back to a default — thr
 | **AP Set Horizon Limit** | Enables or disables APCC horizon limits. |
 | **AP Get Current Model** | Reads the currently loaded model path from APCC. |
 | **AP Set Default AllSky Model** | Sets the plugin's default all‑sky model to the model currently loaded in APCC. |
-| **AP Set Load Model Mode** | Sets the mode of all *AP Load Model* instructions in the same target container. |
+| **AP Set Load Model Mode** | Sets the mode of all *AP Load Model* instructions in the same target container. Fails (so the instruction's *on error* setting applies) if it can't change any. |
 | **AP Model Refresh** | Runs nested instructions if the default all‑sky model is older than a threshold. |
 
 ## How automatic matching works
@@ -74,7 +74,6 @@ then **most points**.
 | Target Dec Tolerance (°) | 2 | How close a dec line must be to count as a match |
 | Min Matching Lines | 2 | Minimum matching dec lines required |
 | Min Point Count | 20 | Minimum total map points |
-| Auto‑scan on startup | on | Scan the database when NINA starts |
 | Folder check interval (sec) | 30 | How often the folder monitor polls for changes |
 | Default All‑Sky Model | — | Fallback model when no match is found |
 | Extended criteria | off | Optional per‑field matching (mount, site, etc.) |
