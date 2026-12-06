@@ -221,75 +221,26 @@ namespace APCCModelManagerV2.Models
         }
 
         /// <summary>
-        /// Finds the best matching model for a target declination using V2 criteria
+        /// Finds the best matching model for a target declination. The ranking rule lives in
+        /// MatchCriteria so instructions, "Check" buttons and the options test all agree.
         /// </summary>
-        public PointingModel FindBestMatch(double targetDec, double tolerance, int minLines, int maxAgeDays, int minPoints)
+        public PointingModel FindBestMatch(double targetDec, MatchCriteria criteria)
         {
-            Logger.Info($"ModelDatabase: Finding best match for Dec={targetDec:F2}° (tol={tolerance}°, minLines={minLines}, maxAge={maxAgeDays}d, minPts={minPoints})");
+            Logger.Debug($"ModelDatabase: Finding best match for Dec={targetDec:F2}° (tol={criteria.DecTolerance}°, minLines={criteria.MinLines}, maxAge={criteria.MaxAgeDays}d, minPts={criteria.MinPoints}, extended={criteria.DescribeExtended()})");
 
-            var validModels = _models.Values
-                .Where(m => m.IsValidForTarget(targetDec, tolerance, minLines, maxAgeDays, minPoints))
-                .OrderByDescending(m => m.DateCreated)  // Newest first
-                .ThenByDescending(m => m.GetMatchingDecLineCount(targetDec, tolerance))  // Most matching lines
-                .ThenByDescending(m => m.TotalPoints)  // Most points
-                .ToList();
+            var candidates = criteria.RankCandidates(_models.Values, targetDec);
+            Logger.Debug($"ModelDatabase: Found {candidates.Count} valid models");
 
-            Logger.Info($"ModelDatabase: Found {validModels.Count} valid models");
-
-            if (validModels.Count > 0)
+            var best = candidates.FirstOrDefault();
+            if (best != null)
             {
-                var best = validModels.First();
-                Logger.Info($"ModelDatabase: Best match is {best.FileName} ({best.GetMatchingDecLineCount(targetDec, tolerance)} matching lines, {best.TotalPoints} points, {best.AgeDays:F0} days old)");
-                return best;
+                Logger.Info($"ModelDatabase: Best match for Dec {targetDec:F2}° is {best.FileName} ({best.GetMatchingDecLineCount(targetDec, criteria.DecTolerance)} matching lines, {best.TotalPoints} points, {best.AgeDays:F0} days old)");
             }
-
-            Logger.Info("ModelDatabase: No valid models found");
-            return null;
-        }
-
-        /// <summary>
-        /// Finds the best matching model using extended validation criteria
-        /// </summary>
-        public PointingModel FindBestMatchExtended(
-            double targetDec, double tolerance, int minLines, int maxAgeDays, int minPoints,
-            bool checkAppmVersion, string requiredAppmVersion,
-            bool checkMountType, string requiredMountType,
-            bool checkMountFirmware, string requiredMountFirmware,
-            bool checkUserName, string requiredUserName,
-            bool checkSiteLocation, string requiredSiteLocation,
-            bool checkTelescopeDesc, string requiredTelescopeDesc,
-            bool checkSiteLatitude, double requiredSiteLatitude, double siteLatTolerance,
-            bool checkSiteElevation, double requiredSiteElevation, double siteElevTolerance)
-        {
-            Logger.Info($"ModelDatabase: Finding best match (extended) for Dec={targetDec:F2}°");
-
-            var validModels = _models.Values
-                .Where(m => m.IsValidForTargetExtended(
-                    targetDec, tolerance, minLines, maxAgeDays, minPoints,
-                    checkAppmVersion, requiredAppmVersion,
-                    checkMountType, requiredMountType,
-                    checkMountFirmware, requiredMountFirmware,
-                    checkUserName, requiredUserName,
-                    checkSiteLocation, requiredSiteLocation,
-                    checkTelescopeDesc, requiredTelescopeDesc,
-                    checkSiteLatitude, requiredSiteLatitude, siteLatTolerance,
-                    checkSiteElevation, requiredSiteElevation, siteElevTolerance))
-                .OrderByDescending(m => m.DateCreated)
-                .ThenByDescending(m => m.GetMatchingDecLineCount(targetDec, tolerance))
-                .ThenByDescending(m => m.TotalPoints)
-                .ToList();
-
-            Logger.Info($"ModelDatabase: Found {validModels.Count} valid models (extended criteria)");
-
-            if (validModels.Count > 0)
+            else
             {
-                var best = validModels.First();
-                Logger.Info($"ModelDatabase: Best match is {best.FileName}");
-                return best;
+                Logger.Info($"ModelDatabase: No valid model for Dec {targetDec:F2}°");
             }
-
-            Logger.Info("ModelDatabase: No valid models found (extended criteria)");
-            return null;
+            return best;
         }
 
         /// <summary>

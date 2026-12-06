@@ -836,35 +836,33 @@ namespace APCCModelManagerV2
                     }
                 }
 
-                // Get settings
-                double tolerance = Properties.Settings.Default.TargetDecTolerance;
-                int minLines = Properties.Settings.Default.MinMatchingLines;
-                int maxAgeDays = Properties.Settings.Default.ModelExpirationDays;
-                int minPoints = Properties.Settings.Default.MinPointCount;
+                // Same criteria automatic selection uses
+                var criteria = Services.ModelSelection.CriteriaFromSettings();
+                double tolerance = criteria.DecTolerance;
+                int minLines = criteria.MinLines;
+                int maxAgeDays = criteria.MaxAgeDays;
+                int minPoints = criteria.MinPoints;
 
-                // Get extended criteria settings
-                bool checkAppmVersion = Properties.Settings.Default.CheckAppmVersion;
-                string requiredAppmVersion = Properties.Settings.Default.RequiredAppmVersion;
-                bool checkMountType = Properties.Settings.Default.CheckMountType;
-                string requiredMountType = Properties.Settings.Default.RequiredMountType;
-                bool checkMountFirmware = Properties.Settings.Default.CheckMountFirmware;
-                string requiredMountFirmware = Properties.Settings.Default.RequiredMountFirmware;
-                bool checkUserName = Properties.Settings.Default.CheckUserName;
-                string requiredUserName = Properties.Settings.Default.RequiredUserName;
-                bool checkSiteLocation = Properties.Settings.Default.CheckSiteLocation;
-                string requiredSiteLocation = Properties.Settings.Default.RequiredSiteLocation;
-                bool checkTelescopeDesc = Properties.Settings.Default.CheckTelescopeDesc;
-                string requiredTelescopeDesc = Properties.Settings.Default.RequiredTelescopeDesc;
-                bool checkSiteLatitude = Properties.Settings.Default.CheckSiteLatitude;
-                double requiredSiteLatitude = Properties.Settings.Default.RequiredSiteLatitude;
-                double siteLatTolerance = Properties.Settings.Default.SiteLatitudeTolerance;
-                bool checkSiteElevation = Properties.Settings.Default.CheckSiteElevation;
-                double requiredSiteElevation = Properties.Settings.Default.RequiredSiteElevation;
-                double siteElevTolerance = Properties.Settings.Default.SiteElevationTolerance;
+                bool checkAppmVersion = criteria.CheckAppmVersion;
+                string requiredAppmVersion = criteria.AppmVersion;
+                bool checkMountType = criteria.CheckMountType;
+                string requiredMountType = criteria.MountType;
+                bool checkMountFirmware = criteria.CheckMountFirmware;
+                string requiredMountFirmware = criteria.MountFirmware;
+                bool checkUserName = criteria.CheckUserName;
+                string requiredUserName = criteria.UserName;
+                bool checkSiteLocation = criteria.CheckSiteLocation;
+                string requiredSiteLocation = criteria.SiteLocation;
+                bool checkTelescopeDesc = criteria.CheckTelescopeDesc;
+                string requiredTelescopeDesc = criteria.TelescopeDesc;
+                bool checkSiteLatitude = criteria.CheckSiteLatitude;
+                double requiredSiteLatitude = criteria.SiteLatitude;
+                double siteLatTolerance = criteria.SiteLatitudeTolerance;
+                bool checkSiteElevation = criteria.CheckSiteElevation;
+                double requiredSiteElevation = criteria.SiteElevation;
+                double siteElevTolerance = criteria.SiteElevationTolerance;
 
-                bool useExtendedSearch = checkAppmVersion || checkMountType || checkMountFirmware ||
-                                        checkUserName || checkSiteLocation || checkTelescopeDesc ||
-                                        checkSiteLatitude || checkSiteElevation;
+                bool useExtendedSearch = criteria.HasExtendedCriteria;
 
                 if (verbose)
                 {
@@ -983,18 +981,7 @@ namespace APCCModelManagerV2
                     // Authoritative validity uses the SAME methods the loader uses, so the Test
                     // result can never diverge from automatic selection. The per-criterion booleans
                     // above (ageOk, pointsOk, ...) remain for the detailed display only.
-                    bool isValid = useExtendedSearch
-                        ? model.IsValidForTargetExtended(
-                            testDec, tolerance, minLines, maxAgeDays, minPoints,
-                            checkAppmVersion, requiredAppmVersion,
-                            checkMountType, requiredMountType,
-                            checkMountFirmware, requiredMountFirmware,
-                            checkUserName, requiredUserName,
-                            checkSiteLocation, requiredSiteLocation,
-                            checkTelescopeDesc, requiredTelescopeDesc,
-                            checkSiteLatitude, requiredSiteLatitude, siteLatTolerance,
-                            checkSiteElevation, requiredSiteElevation, siteElevTolerance)
-                        : model.IsValidForTarget(testDec, tolerance, minLines, maxAgeDays, minPoints);
+                    bool isValid = criteria.Accepts(model, testDec);
 
                     if (verbose)
                     {
@@ -1097,10 +1084,7 @@ namespace APCCModelManagerV2
                     sb.AppendLine($"[{DateTime.Now:HH:mm:ss}] Invalid models: {invalidCount}");
                     sb.AppendLine();
                     sb.AppendLine($"[{DateTime.Now:HH:mm:ss}] ══════════════════════════════════════════");
-                    if (useExtendedSearch)
-                        sb.AppendLine($"[{DateTime.Now:HH:mm:ss}] RUNNING FindBestMatchExtended() ALGORITHM");
-                    else
-                        sb.AppendLine($"[{DateTime.Now:HH:mm:ss}] RUNNING FindBestMatch() ALGORITHM");
+                    sb.AppendLine($"[{DateTime.Now:HH:mm:ss}] RUNNING SELECTION ALGORITHM (newest, then most matching lines, then most points)");
                     sb.AppendLine($"[{DateTime.Now:HH:mm:ss}] ══════════════════════════════════════════");
                     sb.AppendLine();
                 }
@@ -1111,24 +1095,7 @@ namespace APCCModelManagerV2
                     sb.AppendLine();
                 }
                 
-                Models.PointingModel bestMatch;
-                if (useExtendedSearch)
-                {
-                    bestMatch = database.FindBestMatchExtended(
-                        testDec, tolerance, minLines, maxAgeDays, minPoints,
-                        checkAppmVersion, requiredAppmVersion,
-                        checkMountType, requiredMountType,
-                        checkMountFirmware, requiredMountFirmware,
-                        checkUserName, requiredUserName,
-                        checkSiteLocation, requiredSiteLocation,
-                        checkTelescopeDesc, requiredTelescopeDesc,
-                        checkSiteLatitude, requiredSiteLatitude, siteLatTolerance,
-                        checkSiteElevation, requiredSiteElevation, siteElevTolerance);
-                }
-                else
-                {
-                    bestMatch = database.FindBestMatch(testDec, tolerance, minLines, maxAgeDays, minPoints);
-                }
+                var bestMatch = database.FindBestMatch(testDec, criteria);
 
                 if (verbose)
                 {

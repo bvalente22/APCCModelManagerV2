@@ -73,13 +73,13 @@
                                      ToolTip="Enter or browse for the path to a .pnt pointing model file."/>
                             
                             <Button Content="Browse..."
-                                    Click="BrowseModelFile_Click"
+                                    Command="{Binding BrowseModelFileCommand}"
                                     Padding="5,2"
                                     MinWidth="70"
                                     ToolTip="Browse for a pointing model file (.pnt)."/>
                             
                             <Button Content="Current Model"
-                                    Click="GetCurrentModel_Click"
+                                    Command="{Binding GetCurrentModelCommand}"
                                     Padding="5,2"
                                     MinWidth="90"
                                     Margin="5,0,0,0"
@@ -113,7 +113,7 @@
                                      ToolTip="Shows the current default all-sky model path. Configure this in plugin settings or click Select to choose a file."/>
                             
                             <Button Content="Select..."
-                                    Click="SelectDefaultAllSky_Click"
+                                    Command="{Binding SelectDefaultAllSkyCommand}"
                                     Padding="5,2"
                                     MinWidth="70"
                                     ToolTip="Browse to select a model file and set it as the default all-sky model."/>
@@ -153,7 +153,7 @@
                                      ToolTip="Shows the model path stored by 'AP Get Current Model' instruction. This model will be loaded when the sequence runs."/>
                             
                             <Button Content="Get"
-                                    Click="GetCurrentModelForUseCurrent_Click"
+                                    Command="{Binding GetCurrentModelForUseCurrentCommand}"
                                     Padding="10,2"
                                     MinWidth="60"
                                     ToolTip="Retrieve the current model from the mount now (for preview only)."/>
@@ -197,14 +197,14 @@
                                        VerticalAlignment="Center"
                                        Margin="0,0,10,0"/>
                             <Button Content="Check"
-                                    Click="CheckAutoMatchFromContainer_Click"
+                                    Command="{Binding CheckAutoMatchCommand}"
                                     Padding="5,2"
                                     MinWidth="60"
                                     ToolTip="Preview which model would be selected for this target without actually loading it."/>
                         </StackPanel>
                         
-                        <TextBlock Tag="AutoCheckResultText"
-                                   Text=""
+                        <TextBlock Text="{Binding AutoCheckResult}"
+                                   Foreground="{Binding AutoCheckResultBrush}"
                                    FontSize="11"
                                    TextWrapping="Wrap"
                                    Margin="0,5,0,0"

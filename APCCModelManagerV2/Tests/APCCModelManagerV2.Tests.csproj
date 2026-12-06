@@ -20,6 +20,7 @@
   <ItemGroup>
     <!-- Compile the pure matching logic directly so tests don't pull in NINA / WPF. -->
     <Compile Include="..\APCCModelManagerV2\Models\PointingModel.cs" />
+    <Compile Include="..\APCCModelManagerV2\Models\MatchCriteria.cs" />
   </ItemGroup>
 
 </Project>

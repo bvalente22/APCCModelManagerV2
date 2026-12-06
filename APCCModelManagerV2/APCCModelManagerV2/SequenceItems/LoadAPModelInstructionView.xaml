@@ -275,12 +275,12 @@
                                              Margin="0,0,5,0"
                                              ToolTip="The full path to the pointing model file (.pnt) to load."/>
                                     <Button Content="Browse..."
-                                            Click="BrowseModelFile_Click"
+                                            Command="{Binding BrowseModelFileCommand}"
                                             Padding="5,2"
                                             MinWidth="70"
                                             ToolTip="Browse for a pointing model file."/>
                                     <Button Content="Current Model"
-                                            Click="GetCurrentModel_Click"
+                                            Command="{Binding GetCurrentModelCommand}"
                                             Padding="5,2"
                                             MinWidth="90"
                                             Margin="5,0,0,0"
@@ -307,7 +307,7 @@
                                              IsReadOnly="True"
                                              ToolTip="The path to the default all-sky model. Configure this in the plugin options."/>
                                     <Button Content="Select..."
-                                            Click="SelectDefaultAllSky_Click"
+                                            Command="{Binding SelectDefaultAllSkyCommand}"
                                             Padding="5,2"
                                             MinWidth="70"
                                             ToolTip="Browse for a model file to set as the default all-sky model."/>
@@ -333,7 +333,7 @@
                                              IsReadOnly="True"
                                              ToolTip="The model path retrieved by 'AP Get Current Model' instruction."/>
                                     <Button Content="Get"
-                                            Click="GetCurrentModelForUseCurrent_Click"
+                                            Command="{Binding GetCurrentModelForUseCurrentCommand}"
                                             Padding="10,2"
                                             MinWidth="60"
                                             ToolTip="Retrieve the current model from the mount now (for preview only)."/>
@@ -361,13 +361,13 @@
                                              ToolTip="The target declination from the parent container (Deep Sky Object target)."/>
                                     <TextBlock Text="°" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                     <Button Content="Check"
-                                            Click="CheckAutoMatchFromContainer_Click"
+                                            Command="{Binding CheckAutoMatchCommand}"
                                             Padding="5,2"
                                             MinWidth="60"
                                             ToolTip="Preview which model would be selected for this target without actually loading it."/>
                                 </StackPanel>
-                                <TextBlock Tag="AutoCheckResultText"
-                                           Text=""
+                                <TextBlock Text="{Binding AutoCheckResult}"
+                                           Foreground="{Binding AutoCheckResultBrush}"
                                            FontSize="11"
                                            TextWrapping="Wrap"
                                            Margin="0,5,0,0"/>

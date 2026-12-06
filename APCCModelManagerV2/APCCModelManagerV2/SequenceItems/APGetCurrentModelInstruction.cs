@@ -144,30 +144,7 @@ namespace APCCModelManagerV2.SequenceItems
         {
             var issues = new System.Collections.Generic.List<string>();
 
-            // Check telescope connection
-            var telescopeInfo = _telescopeMediator?.GetInfo();
-            if (telescopeInfo == null || !telescopeInfo.Connected)
-            {
-                issues.Add("Mount is not connected");
-            }
-            else
-            {
-                // Check if it's an AP mount - log warning but don't add to issues
-                string driverInfo = telescopeInfo.DriverInfo?.ToLower() ?? "";
-                string mountName = telescopeInfo.Name?.ToLower() ?? "";
-                
-                bool isApMount = driverInfo.Contains("astro-physics") || 
-                                 driverInfo.Contains("astrophysics") || 
-                                 driverInfo.Contains("ap v2") ||
-                                 mountName.StartsWith("astrophysics") ||
-                                 mountName.StartsWith("astro-physics") ||
-                                 mountName.Contains("astrophysics");
-                
-                if (!isApMount)
-                {
-                    Logger.Warning("APGetCurrentModelInstruction: Connected mount may not be an Astro-Physics mount");
-                }
-            }
+            ApMount.ValidateConnected(_telescopeMediator, issues);
 
             Issues = issues;
             return issues.Count == 0;
