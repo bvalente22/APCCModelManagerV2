@@ -175,48 +175,51 @@ namespace APCCModelManagerV2.SequenceItems
 
         public override async Task Execute(IProgress<ApplicationStatus> progress, CancellationToken token)
         {
+            if (SelectionMode == ModelSelectionMode.Disabled)
+            {
+                Logger.Info($"{LogName}: Disabled mode - skipping");
+                progress?.Report(new ApplicationStatus { Status = "AP Load Model: Disabled - skipping" });
+                LastLoadWasSuccessful = true;
+                return;
+            }
+
+            if (SelectionMode == ModelSelectionMode.SkipToInstructions)
+            {
+                Logger.Info($"{LogName}: Skip to Instructions mode - running contained instructions");
+                progress?.Report(new ApplicationStatus { Status = "AP Load Model: Running instructions..." });
+                await RunContainedInstructions(progress, token);
+                LastLoadWasSuccessful = true;
+                return;
+            }
+
+            // Only the load is guarded: an error from a contained instruction must not
+            // make the contained instructions run a second time.
+            string failure = await TryLoadModelAsync(progress, token);
+            if (failure == null)
+            {
+                LastLoadWasSuccessful = true;
+                return;
+            }
+
+            await RunFailureInstructions(failure, progress, token);
+        }
+
+        /// <summary>Loads the model for the current mode. Returns null on success, else why it failed.</summary>
+        private async Task<string> TryLoadModelAsync(IProgress<ApplicationStatus> progress, CancellationToken token)
+        {
             try
             {
-                if (SelectionMode == ModelSelectionMode.Disabled)
-                {
-                    Logger.Info($"{LogName}: Disabled mode - skipping");
-                    progress?.Report(new ApplicationStatus { Status = "AP Load Model: Disabled - skipping" });
-                    LastLoadWasSuccessful = true;
-                    return;
-                }
-
-                if (SelectionMode == ModelSelectionMode.SkipToInstructions)
-                {
-                    Logger.Info($"{LogName}: Skip to Instructions mode - running contained instructions");
-                    progress?.Report(new ApplicationStatus { Status = "AP Load Model: Running instructions..." });
-                    await RunContainedInstructions(progress, token);
-                    LastLoadWasSuccessful = true;
-                    return;
-                }
-
                 if (!IsMountConnected)
-                {
-                    await RunFailureInstructions("Mount not connected", progress, token);
-                    return;
-                }
+                    return "Mount not connected";
 
                 progress?.Report(new ApplicationStatus { Status = "Preparing to load pointing model..." });
 
                 var choice = ChooseModel();
                 if (!choice.Succeeded)
-                {
-                    await RunFailureInstructions(choice.Failure, progress, token);
-                    return;
-                }
+                    return choice.Failure;
 
                 var (success, message) = await LoadModelAsync(choice.Path, progress, token);
-                if (!success)
-                {
-                    await RunFailureInstructions($"Model load failed: {message}", progress, token);
-                    return;
-                }
-
-                LastLoadWasSuccessful = true;
+                return success ? null : $"Model load failed: {message}";
             }
             catch (OperationCanceledException)
             {
@@ -226,7 +229,7 @@ namespace APCCModelManagerV2.SequenceItems
             catch (Exception ex)
             {
                 Logger.Error($"{LogName}: Error: {ex.Message}");
-                await RunFailureInstructions("Error loading model", progress, token);
+                return "Error loading model";
             }
         }
 

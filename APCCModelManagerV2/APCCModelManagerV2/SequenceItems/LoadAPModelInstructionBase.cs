@@ -98,6 +98,7 @@ namespace APCCModelManagerV2.SequenceItems
                 RaisePropertyChanged(nameof(IsDefaultAllSkyMode));
                 RaisePropertyChanged(nameof(IsUseCurrentMode));
                 RaisePropertyChanged(nameof(IsSkipToInstructionsMode));
+                AutoCheckResult = string.Empty;
             }
         }
 
@@ -230,6 +231,7 @@ namespace APCCModelManagerV2.SequenceItems
             }
 
             RaisePropertyChanged(nameof(TestDeclinationDisplay));
+            AutoCheckResult = string.Empty;
         }
 
         protected string ModeSummary => SelectionMode switch

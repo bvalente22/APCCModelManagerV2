@@ -96,9 +96,22 @@ namespace APCCModelManagerV2.SequenceItems
             }
         }
 
+        public override void AfterParentChanged()
+        {
+            base.AfterParentChanged();
+            Validate();
+        }
+
         public override bool Validate()
         {
             var issues = new List<string>();
+            if (SelectionMode == ModelSelectionMode.SkipToInstructions)
+            {
+                // Only reachable from an edited sequence file: Simple has no contained instructions
+                issues.Add("'Skip to Instructions' is not available in AP Load Model Simple - choose another mode");
+                return PublishIssues(issues);
+            }
+
             ValidateModelSelection(issues);
             return PublishIssues(issues);
         }
