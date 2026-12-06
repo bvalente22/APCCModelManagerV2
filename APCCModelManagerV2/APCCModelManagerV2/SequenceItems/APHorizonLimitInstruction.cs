@@ -123,6 +123,11 @@ namespace APCCModelManagerV2.SequenceItems
             {
                 throw;
             }
+            catch (OperationCanceledException)
+            {
+                // Let NINA see the cancellation so the item is not marked finished
+                throw;
+            }
             catch (Exception ex)
             {
                 Logger.Error($"Error setting horizon limits: {ex.Message}");

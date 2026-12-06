@@ -95,7 +95,7 @@
             </GroupBox>
 
             <!-- Model Database -->
-            <GroupBox Header="Model Database" Margin="0,0,0,15" Loaded="DatabaseSection_Loaded">
+            <GroupBox Header="Model Database" Margin="0,0,0,15" Loaded="DatabaseSection_Loaded" Unloaded="DatabaseSection_Unloaded">
                 <StackPanel Orientation="Vertical" Margin="10">
                     <TextBlock Text="The model database is built by scanning all .pnt files in the base folder." 
                                TextWrapping="Wrap"

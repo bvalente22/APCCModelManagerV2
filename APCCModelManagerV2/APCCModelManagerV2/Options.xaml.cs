@@ -56,6 +56,22 @@ namespace APCCModelManagerV2
             }
         }
 
+        /// <summary>
+        /// Stops the 1-second status timer when the options page is closed, so it does not keep
+        /// running against a detached visual tree.
+        /// </summary>
+        private void DatabaseSection_Unloaded(object sender, RoutedEventArgs e)
+        {
+            if (_uiUpdateTimer != null)
+            {
+                _uiUpdateTimer.Stop();
+                _uiUpdateTimer.Tick -= UiUpdateTimer_Tick;
+                _uiUpdateTimer = null;
+                Logger.Debug("APCCModelManagerV2: UI update timer stopped");
+            }
+            _cachedRoot = null;
+        }
+
         private void PopulateExtendedCriteriaComboBoxes(DependencyObject root)
         {
             if (root == null) return;

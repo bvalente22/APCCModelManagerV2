@@ -154,6 +154,11 @@ namespace APCCModelManagerV2.SequenceItems
                 // Re-throw validation failures as-is
                 throw;
             }
+            catch (OperationCanceledException)
+            {
+                // Let NINA see the cancellation so the item is not marked finished
+                throw;
+            }
             catch (Exception ex)
             {
                 Logger.Error($"Error setting AP model options: {ex.Message}");

@@ -74,7 +74,7 @@ namespace APCCModelManagerV2.Services
                 
                 return trimmedResponse;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Logger.Error("═══════════════════════════════════════════════════════");
                 Logger.Error($"APCCCommandService: Error getting current model");
@@ -185,7 +185,7 @@ namespace APCCModelManagerV2.Services
                     return (false, errorMessage);
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Logger.Error("═══════════════════════════════════════════════════════");
                 Logger.Error($"APCCCommandService: Error loading model");
@@ -319,7 +319,7 @@ namespace APCCModelManagerV2.Services
                 Logger.Info("═══════════════════════════════════════════════════════");
                 return null;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Logger.Error("═══════════════════════════════════════════════════════");
                 Logger.Error($"APCCCommandService: Error getting horizon limits status");
@@ -415,7 +415,7 @@ namespace APCCModelManagerV2.Services
                     return (false, errorMessage);
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Logger.Error("═══════════════════════════════════════════════════════");
                 Logger.Error($"APCCCommandService: Error setting {optionName}");

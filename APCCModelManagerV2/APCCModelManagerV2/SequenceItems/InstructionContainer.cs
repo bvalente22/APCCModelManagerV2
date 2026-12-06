@@ -54,15 +54,6 @@ namespace APCCModelManagerV2.SequenceItems
             base.ResetProgress();
         }
 
-        public override void Initialize()
-        {
-            base.Initialize();
-            foreach (ISequenceItem item in Items)
-            {
-                item.Initialize();
-            }
-        }
-
         public new void MoveUp(ISequenceItem item)
         {
             lock (_lockObj)
@@ -76,6 +67,24 @@ namespace APCCModelManagerV2.SequenceItems
                 {
                     base.MoveUp(item);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Keep the last item inside this container. The base implementation would try to
+        /// move it into this container's parent, but the parent holds the owning instruction,
+        /// not this container, so the item would land in the wrong place.
+        /// </summary>
+        public new void MoveDown(ISequenceItem item)
+        {
+            lock (_lockObj)
+            {
+                var index = Items.IndexOf(item);
+                if (index == Items.Count - 1)
+                {
+                    return;
+                }
+                base.MoveDown(item);
             }
         }
     }

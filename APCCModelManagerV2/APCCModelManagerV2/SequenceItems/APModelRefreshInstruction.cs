@@ -328,12 +328,6 @@ namespace APCCModelManagerV2.SequenceItems
 
         #endregion
 
-        public override void Initialize()
-        {
-            base.Initialize();
-            Instructions?.Initialize();
-        }
-
         public override void ResetProgress()
         {
             base.ResetProgress();
@@ -425,6 +419,11 @@ namespace APCCModelManagerV2.SequenceItems
                     LastCheckTriggeredRefresh = false;
                 }
             }
+            catch (OperationCanceledException)
+            {
+                // Let NINA see the cancellation so the item is not marked finished
+                throw;
+            }
             catch (Exception ex)
             {
                 Logger.Error($"APModelRefreshInstruction: Error: {ex.Message}");
@@ -446,26 +445,12 @@ namespace APCCModelManagerV2.SequenceItems
 
             Logger.Info($"APModelRefreshInstruction: Executing {Items.Count} refresh instruction(s)");
 
-            foreach (var item in Items)
-            {
-                if (token.IsCancellationRequested)
-                {
-                    Logger.Info("APModelRefreshInstruction: Execution cancelled");
-                    break;
-                }
+            // Run the children through NINA's own container strategy so error behaviours
+            // ("skip instruction set", "abort"), block init/teardown, triggers and
+            // cancellation work the same as in a built-in container.
+            Instructions.ResetAll();
+            await Instructions.Run(progress, token);
 
-                try
-                {
-                    Logger.Debug($"APModelRefreshInstruction: Running instruction '{item.Name}'");
-                    await item.Run(progress, token);
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error($"APModelRefreshInstruction: Error executing instruction '{item.Name}': {ex.Message}");
-                    throw; // Propagate errors
-                }
-            }
-            
             Logger.Info("APModelRefreshInstruction: All refresh instructions completed");
         }
 

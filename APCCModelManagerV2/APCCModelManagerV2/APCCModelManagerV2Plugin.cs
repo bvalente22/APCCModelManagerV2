@@ -66,33 +66,43 @@ namespace APCCModelManagerV2
             _modelDatabase = new ModelDatabase();
             Logger.Info($"APCCModelManagerV2: Model database instance created");
             
-            // Check if model folder exists
-            bool folderExists = System.IO.Directory.Exists(ModelBasePath);
-            Logger.Info($"APCCModelManagerV2: ModelBasePath '{ModelBasePath}' exists: {folderExists}");
-            
-            // Scan on startup if enabled and folder exists
-            if (AutoScanOnStartup && folderExists)
-            {
-                Logger.Info($"APCCModelManagerV2: Auto-scanning model database from: {ModelBasePath}");
-                _modelDatabase.RefreshDatabase(ModelBasePath, ModelExpirationDays);
-                Logger.Info($"APCCModelManagerV2: Database initialized with {_modelDatabase.Count} models from {_modelDatabase.FilesScanned} files");
-            }
-            else if (!AutoScanOnStartup)
-            {
-                Logger.Info("APCCModelManagerV2: Auto-scan on startup is disabled, initializing folder watcher only");
-                // Still set up the folder watcher even if we don't scan
-                if (folderExists)
-                {
-                    _modelDatabase.RefreshDatabase(ModelBasePath, ModelExpirationDays);
-                    Logger.Info($"APCCModelManagerV2: Initialized with {_modelDatabase.Count} models, folder monitoring active");
-                }
-            }
-            else
-            {
-                Logger.Warning($"APCCModelManagerV2: Model folder does not exist: {ModelBasePath}");
-            }
-            
             Logger.Info("APCCModelManagerV2: Plugin initialization complete");
+        }
+
+        /// <summary>
+        /// Scans the model folder (which also starts folder monitoring) on a background thread,
+        /// so a large model folder does not hold up NINA's startup.
+        /// </summary>
+        public override System.Threading.Tasks.Task Initialize()
+        {
+            string basePath = ModelBasePath;
+            int expirationDays = ModelExpirationDays;
+            bool autoScan = AutoScanOnStartup;
+
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    if (!System.IO.Directory.Exists(basePath))
+                    {
+                        Logger.Warning($"APCCModelManagerV2: Model folder does not exist: {basePath}");
+                        return;
+                    }
+
+                    // The scan also sets up the folder watcher, so it runs even when auto-scan is off.
+                    Logger.Info(autoScan
+                        ? $"APCCModelManagerV2: Auto-scanning model database from: {basePath}"
+                        : "APCCModelManagerV2: Auto-scan on startup is disabled, initializing folder watcher only");
+                    _modelDatabase.RefreshDatabase(basePath, expirationDays);
+                    Logger.Info($"APCCModelManagerV2: Database initialized with {_modelDatabase.Count} models from {_modelDatabase.FilesScanned} files");
+                }
+                catch (System.Exception ex)
+                {
+                    Logger.Error($"APCCModelManagerV2: Startup model scan failed: {ex.Message}");
+                }
+            });
+
+            return System.Threading.Tasks.Task.CompletedTask;
         }
 
         public override System.Threading.Tasks.Task Teardown()

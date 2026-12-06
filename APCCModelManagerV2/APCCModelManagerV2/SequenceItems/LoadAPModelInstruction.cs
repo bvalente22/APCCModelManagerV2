@@ -394,12 +394,6 @@ namespace APCCModelManagerV2.SequenceItems
 
         #endregion
 
-        public override void Initialize()
-        {
-            base.Initialize();
-            Instructions?.Initialize();
-        }
-
         public override void ResetProgress()
         {
             base.ResetProgress();
@@ -639,6 +633,11 @@ namespace APCCModelManagerV2.SequenceItems
                     Status = $"Model loaded successfully: {Path.GetFileName(modelToLoad)}" 
                 });
             }
+            catch (OperationCanceledException)
+            {
+                // Let NINA see the cancellation so the item is not marked finished
+                throw;
+            }
             catch (Exception ex)
             {
                 Logger.Error($"LoadAPModelInstruction: Error: {ex.Message}");
@@ -661,23 +660,11 @@ namespace APCCModelManagerV2.SequenceItems
 
             Logger.Info($"LoadAPModelInstruction: Executing {Items.Count} failure instruction(s)");
 
-            foreach (var item in Items)
-            {
-                if (token.IsCancellationRequested)
-                {
-                    break;
-                }
-
-                try
-                {
-                    await item.Run(progress, token);
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error($"LoadAPModelInstruction: Error executing failure instruction '{item.Name}': {ex.Message}");
-                    // Continue with other instructions even if one fails
-                }
-            }
+            // Run the children through NINA's own container strategy so error behaviours
+            // ("skip instruction set", "abort"), block init/teardown, triggers and
+            // cancellation work the same as in a built-in container.
+            Instructions.ResetAll();
+            await Instructions.Run(progress, token);
         }
 
         /// <summary>
@@ -693,26 +680,12 @@ namespace APCCModelManagerV2.SequenceItems
 
             Logger.Info($"LoadAPModelInstruction: Executing {Items.Count} contained instruction(s)");
 
-            foreach (var item in Items)
-            {
-                if (token.IsCancellationRequested)
-                {
-                    Logger.Info("LoadAPModelInstruction: Execution cancelled");
-                    break;
-                }
+            // Run the children through NINA's own container strategy so error behaviours
+            // ("skip instruction set", "abort"), block init/teardown, triggers and
+            // cancellation work the same as in a built-in container.
+            Instructions.ResetAll();
+            await Instructions.Run(progress, token);
 
-                try
-                {
-                    Logger.Debug($"LoadAPModelInstruction: Running instruction '{item.Name}'");
-                    await item.Run(progress, token);
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error($"LoadAPModelInstruction: Error executing instruction '{item.Name}': {ex.Message}");
-                    throw; // In Skip to Instructions mode, propagate errors
-                }
-            }
-            
             Logger.Info("LoadAPModelInstruction: All contained instructions completed");
         }
 
